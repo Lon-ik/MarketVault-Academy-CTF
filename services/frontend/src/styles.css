@@ -14,14 +14,14 @@
   /* Текст */
   --ink: #ffffff;
   --ink-2: #e8e3df;
-  --muted: #9b9a9a;
-  --faint: #6b6764;
+  --muted: #b3b0ae;
+  --faint: #8f8a86;
 
   /* Акцент: свет, а не заливка */
   --brand: #f97316;
   --brand-2: #ff9d5c;
-  --brand-btn: #f97316;
-  --brand-btn-hover: #ea6a0c;
+  --brand-btn: #c25a0a;
+  --brand-btn-hover: #a84c04;
   --brand-soft: rgba(249, 115, 22, 0.12);
   --brand-line: rgba(249, 115, 22, 0.38);
   --ember: #7c2d12;
@@ -56,9 +56,9 @@
   --shadow: none;
   --shadow-lg: 0 4px 10px rgba(0, 0, 0, 0.2);
   --shadow-card: 0 4px 10px rgba(0, 0, 0, 0.2);
-  --glass: rgba(10, 6, 3, 0.6);
-  --glass-2: rgba(18, 17, 16, 0.72);
-  --glass-hover: rgba(24, 24, 24, 0.85);
+  --glass: rgba(10, 6, 3, 0.94);
+  --glass-2: rgba(18, 17, 16, 0.96);
+  --glass-hover: rgba(24, 24, 24, 0.98);
   --glass-line: rgba(255, 255, 255, 0.08);
   --hairline: rgba(255, 255, 255, 0.15);
   --glow: radial-gradient(120% 140% at 50% 0%, rgba(249, 115, 22, 0.45) 0%, rgba(124, 45, 18, 0.35) 38%, rgba(10, 6, 3, 0) 72%);
@@ -1618,18 +1618,18 @@ textarea { resize: vertical; min-height: 76px; }
   --line-2: #cdbca6;
   --ink: #171310;
   --ink-2: #3b332c;
-  --muted: #6f6459;
-  --faint: #9a8d80;
-  --brand: #e26612;
-  --brand-2: #b34c04;
-  --brand-btn: #c25a0a;
-  --brand-btn-hover: #a84c04;
+  --muted: #5f564d;
+  --faint: #776b5f;
+  --brand: #a04304;
+  --brand-2: #8a3602;
+  --brand-btn: #b55104;
+  --brand-btn-hover: #984302;
   --brand-soft: #fdeee0;
   --brand-line: #f3c9a4;
   --nav: #171310;
   --nav-2: #221c17;
   --nav-line: #332a23;
-  --green: #12805c;
+  --green: #0e6f4f;
   --green-soft: #e7f6f0;
   --green-line: #a6dfc8;
   --amber: #b25e09;
@@ -1643,9 +1643,9 @@ textarea { resize: vertical; min-height: 76px; }
   --shadow: 0 1px 2px rgba(23, 19, 16, 0.06);
   --shadow-lg: 0 4px 10px rgba(23, 19, 16, 0.2);
   --shadow-card: 0 4px 10px rgba(23, 19, 16, 0.2);
-  --glass: rgba(255, 253, 249, 0.8);
-  --glass-2: rgba(255, 253, 249, 0.7);
-  --glass-hover: rgba(255, 253, 249, 0.9);
+  --glass: rgba(255, 253, 249, 0.97);
+  --glass-2: rgba(255, 253, 249, 0.94);
+  --glass-hover: rgba(255, 253, 249, 0.99);
   --glass-line: rgba(23, 19, 16, 0.08);
   --hairline: rgba(23, 19, 16, 0.12);
   --glow: radial-gradient(120% 140% at 50% 0%, rgba(249, 115, 22, 0.28) 0%, rgba(124, 45, 18, 0.12) 40%, rgba(247, 241, 233, 0) 72%);
@@ -2224,3 +2224,315 @@ textarea:focus {
 .side-link > span:first-child { overflow: hidden; text-overflow: ellipsis; }
 .side-link__count { flex: none; margin-left: auto; white-space: nowrap; }
 .side-link.is-active .side-link__count { color: var(--brand); }
+
+/* ---------- бейдж остатка: читается на любом фоне ----------
+   Раньше это была полупрозрачная зелёная плашка: на светлых фото товара
+   и на белой карточке текст «в наличии» / «осталось» исчезал. */
+
+.stock-badge,
+.product-card__media .stock-badge {
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-line);
+  background: rgba(8, 5, 3, 0.82);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+}
+
+.stock-badge--ok {
+  border-color: rgba(82, 201, 141, 0.55);
+  color: #7ef0b5;
+}
+
+.stock-badge--low {
+  border-color: rgba(255, 166, 87, 0.55);
+  color: #ffcf8a;
+}
+
+.stock-badge--out {
+  border-color: rgba(255, 123, 114, 0.55);
+  color: #ff9d95;
+}
+
+/* светлая тема: та же тёмная пилюля — контраст на фото и на светлой карточке */
+:root[data-theme="light"] .stock-badge {
+  background: #171310;
+  border-color: #171310;
+  color: #fffdf9;
+  box-shadow: 0 1px 2px rgba(23, 19, 16, 0.25);
+}
+
+:root[data-theme="light"] .stock-badge--ok { color: #7ef0b5; }
+:root[data-theme="light"] .stock-badge--low { color: #ffcf8a; }
+:root[data-theme="light"] .stock-badge--out { color: #ff9d95; }
+
+/* ---------- контраст: активные чипы и мелкие подписи ---------- */
+
+.segmented button.is-active,
+.filters .is-active,
+.picker-item.is-active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #0a0603;
+}
+
+:root[data-theme="light"] .segmented button.is-active,
+:root[data-theme="light"] .filters .is-active,
+:root[data-theme="light"] .picker-item.is-active {
+  color: #fffdf9;
+}
+
+/* Мелкий текст в шапке и подвале — не ниже AA */
+.topbar small,
+.brand__text small,
+.site-footer,
+.meta-text,
+.eyebrow,
+.sidebar__label,
+.side-link__count,
+.breadcrumb {
+  color: var(--muted);
+}
+
+.sidebar__label,
+.eyebrow {
+  font-weight: 400;
+}
+
+/* ---------- непрозрачные плашки: прозрачность мешала читать ---------- */
+
+.stock-badge,
+.product-card__media .stock-badge {
+  background: #121110;
+  border-color: #3a3734;
+  color: #fffdf9;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  font-weight: 400;
+}
+
+.stock-badge--ok {
+  background: #0f2a1e;
+  border-color: #2f7f57;
+  color: #a8f5cd;
+}
+
+.stock-badge--low {
+  background: #2a2010;
+  border-color: #8a6230;
+  color: #ffd79b;
+}
+
+.stock-badge--out {
+  background: #2a1311;
+  border-color: #8f4a44;
+  color: #ffb1aa;
+}
+
+:root[data-theme="light"] .stock-badge {
+  background: #171310;
+  border-color: #171310;
+  color: #fffdf9;
+}
+
+:root[data-theme="light"] .stock-badge--ok { background: #0f2a1e; border-color: #0f2a1e; color: #a8f5cd; }
+:root[data-theme="light"] .stock-badge--low { background: #2a2010; border-color: #2a2010; color: #ffd79b; }
+:root[data-theme="light"] .stock-badge--out { background: #2a1311; border-color: #2a1311; color: #ffb1aa; }
+
+/* чипы и плашки — плотные поверхности вместо прозрачных */
+.chip,
+.tag,
+.chip-row span,
+.product-card__tags span,
+.drawer-item__meta span,
+.xp-chip,
+.rank-chip {
+  background: var(--surface-2);
+  border-color: var(--line-2);
+  color: var(--ink-2);
+}
+
+.chip--brand {
+  background: var(--brand-soft);
+  border-color: var(--brand-line);
+  color: var(--brand);
+}
+
+.chip--solved {
+  background: var(--green-soft);
+  border-color: var(--green-line);
+  color: var(--green);
+}
+
+.xp-chip,
+.xp-chip strong,
+.xp-chip span { color: var(--ink-2); }
+
+/* информационные блоки — плотный фон */
+.callout,
+.alert {
+  background: var(--surface-2);
+  border-color: var(--line-2);
+}
+
+.instructor {
+  background: #1a0f08;
+  border-color: var(--brand-line);
+}
+
+.toast {
+  background: #1a0f08;
+  border-color: var(--brand-line);
+  color: #fffdf9;
+}
+
+:root[data-theme="light"] .instructor,
+:root[data-theme="light"] .toast {
+  background: #fdeee0;
+  color: #171310;
+}
+
+.modal-backdrop,
+.drawer-scrim,
+.sidebar-backdrop {
+  background: rgba(5, 3, 3, 0.86);
+  backdrop-filter: blur(8px);
+}
+
+:root[data-theme="light"] .user-chip__avatar {
+  background: var(--brand);
+  color: #fffdf9;
+}
+
+.section__mark { color: var(--brand); }
+
+/* ---------- бейдж остатка: светлая плашка ----------
+   Тёмная плашка сливалась с тёмными фотографиями товаров. Делаем её
+   светлой, как единственную яркую заливку в справочнике: тогда она читается
+   и на чёрном фото, и на белом фоне, в обеих темах. */
+
+.stock-badge,
+.product-card__media .stock-badge,
+:root[data-theme="light"] .stock-badge {
+  background: #fffdf9;
+  border: 1px solid #171310;
+  color: #171310;
+  font-weight: 500;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.stock-badge--ok,
+:root[data-theme="light"] .stock-badge--ok {
+  background: #fffdf9;
+  border-color: #0e6f4f;
+  color: #0b3d2a;
+}
+
+.stock-badge--low,
+:root[data-theme="light"] .stock-badge--low {
+  background: #fffdf9;
+  border-color: #8a6230;
+  color: #4a3208;
+}
+
+.stock-badge--out,
+:root[data-theme="light"] .stock-badge--out {
+  background: #fffdf9;
+  border-color: #a33b33;
+  color: #5a1512;
+}
+
+/* ---------- бейдж остатка: плотная оранжевая пилюля ----------
+   Одна и та же в обеих темах: насыщенная заливка + тёмный текст читается
+   и на чёрных, и на белых фотографиях товара. */
+
+.stock-badge,
+.product-card__media .stock-badge,
+:root[data-theme="light"] .stock-badge,
+:root[data-theme="dark"] .stock-badge {
+  background: #f97316;
+  border: 0;
+  color: #140a04;
+  font-weight: 700;
+  font-size: 11.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.stock-badge--ok,
+:root[data-theme="light"] .stock-badge--ok,
+:root[data-theme="dark"] .stock-badge--ok {
+  background: #f97316;
+  color: #140a04;
+}
+
+.stock-badge--low,
+:root[data-theme="light"] .stock-badge--low,
+:root[data-theme="dark"] .stock-badge--low {
+  background: #ffa657;
+  color: #241304;
+}
+
+.stock-badge--out,
+:root[data-theme="light"] .stock-badge--out,
+:root[data-theme="dark"] .stock-badge--out {
+  background: #ff7b72;
+  color: #2a0a07;
+}
+
+/* ---------- кнопки: как было — оранжевые, плотные ---------- */
+
+.btn {
+  background: var(--brand-btn);
+  border: 1px solid transparent;
+  color: #fffdf9;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.btn:hover {
+  background: var(--brand-btn-hover);
+  border-color: transparent;
+  color: #fffdf9;
+}
+
+.btn--ghost {
+  background: var(--surface-2);
+  border-color: var(--line-2);
+  color: var(--ink);
+}
+
+.btn--ghost:hover {
+  background: var(--surface-3);
+  border-color: var(--brand-line);
+  color: var(--ink);
+}
+
+.btn--danger {
+  background: var(--red);
+  border-color: var(--red);
+  color: #2a0a07;
+}
+
+.btn--danger:hover {
+  background: var(--red);
+  filter: brightness(0.92);
+  color: #2a0a07;
+}
+
+/* «Купить сейчас» и другие плотные акценты остаются оранжевыми */
+.btn--block,
+.buy-row .btn { background: var(--brand-btn); color: #fffdf9; }

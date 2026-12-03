@@ -131,6 +131,11 @@ cloudflared tunnel login        # один раз: в браузере выби�
 Сертификат и HTTPS выдаёт Cloudflare, порты на роутере открывать не нужно.
 Переменные: `DOMAIN`, `TUNNEL_NAME`, `ORIGIN`.
 
+Поисковики: в `services/frontend` лежат `robots.txt` и `sitemap.xml`, в `index.html` —
+canonical, Open Graph, Twitter Card и JSON-LD (`WebSite` + `EducationalOrganization`).
+После публикации домена отправьте `https://marketvaultacademy.ru/sitemap.xml` в
+Google Search Console и Яндекс.Вебмастер.
+
 ## Учётные записи
 
 | Логин | Пароль | Роль |

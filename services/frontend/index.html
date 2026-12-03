@@ -3,17 +3,81 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#131a26" />
+    <meta name="theme-color" content="#0a0603" />
+
+    <title>MarketVault Academy — учебный стенд по веб-безопасности</title>
     <meta
       name="description"
-      content="MarketVault Academy — учебный стенд по веб-безопасности: 32 задания на живых сервисах, разбор уязвимостей и защита."
+      content="MarketVault Academy — учебный стенд по веб-безопасности: 32 задания на живых сервисах, пять треков, подсказки, разбор уязвимостей и защита."
     />
+    <meta
+      name="keywords"
+      content="веб-безопасность, CTF, учебный стенд, SQL-инъекции, XSS, SSRF, IDOR, JWT, практика по веб-безопасности"
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <link rel="canonical" href="https://marketvaultacademy.ru/" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MarketVault Academy" />
+    <meta property="og:locale" content="ru_RU" />
+    <meta property="og:title" content="MarketVault Academy — практика по веб-безопасности" />
+    <meta
+      property="og:description"
+      content="Живой интернет-магазин с 32 намеренными уязвимостями: задания по трекам, подсказки в два уровня и разбор того, как ошибку чинить."
+    />
+    <meta property="og:url" content="https://marketvaultacademy.ru/" />
+    <meta property="og:image" content="https://marketvaultacademy.ru/logo.png" />
+    <meta property="og:image:alt" content="MarketVault Academy" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="MarketVault Academy — практика по веб-безопасности" />
+    <meta
+      name="twitter:description"
+      content="Учебный стенд по веб-безопасности: 32 задания на живых сервисах, треки, подсказки и разбор уязвимостей."
+    />
+    <meta name="twitter:image" content="https://marketvaultacademy.ru/logo.png" />
+
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <title>MarketVault Academy — практика по веб-безопасности</title>
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://marketvaultacademy.ru/#website",
+            "url": "https://marketvaultacademy.ru/",
+            "name": "MarketVault Academy",
+            "description": "Учебный стенд по веб-безопасности: 32 задания на живых сервисах, треки, подсказки и разбор уязвимостей.",
+            "inLanguage": "ru-RU",
+            "publisher": { "@id": "https://marketvaultacademy.ru/#organization" }
+          },
+          {
+            "@type": "EducationalOrganization",
+            "@id": "https://marketvaultacademy.ru/#organization",
+            "name": "MarketVault Academy",
+            "url": "https://marketvaultacademy.ru/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://marketvaultacademy.ru/logo.png"
+            },
+            "description": "Практическая площадка по веб-безопасности: живые сервисы, намеренные уязвимости и методика разбора."
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <h1>MarketVault Academy</h1>
+      <p>
+        Учебный стенд по веб-безопасности: интернет-магазин с 32 намеренными уязвимостями,
+        пять треков, подсказки в два уровня и разбор того, как ошибку чинить.
+      </p>
+      <p>Для работы интерфейса включите JavaScript.</p>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
