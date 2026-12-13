@@ -13,3 +13,4 @@ runtime/
 tests/.state/
 services/*/flags/
 .venv-tests/
+services/frontend/dist/

@@ -1,16 +1,19 @@
 import { useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
+import AuthLayout, { AuthField } from "../components/AuthLayout";
+import Icon from "../components/Icon";
+
+const DEMOS = [
+  { username: "student", password: "student123", icon: "profile", role: "Покупатель" },
+  { username: "admin", password: "admin123", icon: "shield", role: "Администратор" },
+];
 
 export default function LoginPage() {
-  const { login, user } = useAuth();
-  const navigate = useNavigate();
+  const { login } = useAuth();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-
-  if (user) return <Navigate to="/" replace />;
 
   async function submit(event) {
     event.preventDefault();
@@ -18,7 +21,6 @@ export default function LoginPage() {
     setBusy(true);
     try {
       await login(username, password);
-      navigate("/");
     } catch (err) {
       setError(err.message === "invalid credentials" ? "Неверный логин или пароль." : err.message);
     } finally {
@@ -26,95 +28,30 @@ export default function LoginPage() {
     }
   }
 
-  function fill(name, pass) {
-    setUsername(name);
-    setPassword(pass);
-  }
-
   return (
-    <div className="auth">
-      <section className="auth__aside">
-        <div className="brand">
-          <img className="brand__lockup" src="/logo.png" alt="MarketVault Academy" />
-        </div>
-        <h1>Тренажёр по веб-безопасности на живых сервисах</h1>
-        <p>
-          Пять приложений с намеренными уязвимостями, разбор по классам ошибок и понятная
-          методология: от разведки до исправления. Всё выполняется внутри изолированного стенда.
-        </p>
-        <ul className="auth__facts">
-          <li>
-            <strong>32</strong>
-            <span>задания по пяти трекам</span>
-          </li>
-          <li>
-            <strong>5</strong>
-            <span>направлений обучения</span>
-          </li>
-          <li>
-            <strong>0</strong>
-            <span>реальных данных</span>
-          </li>
-        </ul>
-        <p className="meta-text" style={{ color: "#93a1b5" }}>
-          Учебная среда. Не подключайте рабочие данные и платёжные системы.
-        </p>
-      </section>
-
-      <section className="auth__main">
-        <div className="auth__card panel">
-          <div className="panel__head">
-            <h2>Вход</h2>
-          </div>
-          <div className="panel__body stack">
-            <p className="muted" style={{ fontSize: 13.5 }}>
-              Используйте выданный вам аккаунт стенда.
-            </p>
-            <form className="stack" onSubmit={submit}>
-              <label className="field">
-                <span>Логин</span>
-                <input
-                  value={username}
-                  onChange={function (event) { setUsername(event.target.value); }}
-                  autoComplete="username"
-                  autoFocus
-                  required
-                />
-              </label>
-              <label className="field">
-                <span>Пароль</span>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={function (event) { setPassword(event.target.value); }}
-                  autoComplete="current-password"
-                  required
-                />
-              </label>
-              {error ? <p className="alert alert--error">{error}</p> : null}
-              <button className="btn btn--block" type="submit" disabled={busy}>
-                {busy ? "Проверяю…" : "Войти"}
-              </button>
-            </form>
-
-            <div>
-              <p className="meta-text">Демонстрационные аккаунты</p>
-              <div className="demo-row">
-                <button className="btn btn--ghost btn--sm" type="button" onClick={function () { fill("student", "student123"); }}>
-                  student / student123
-                </button>
-                <button className="btn btn--ghost btn--sm" type="button" onClick={function () { fill("admin", "admin123"); }}>
-                  admin / admin123
-                </button>
-              </div>
-            </div>
-
-            <p className="auth__switch">
-              Нет аккаунта? <Link to="/register">Зарегистрироваться</Link>
-            </p>
-          </div>
-        </div>
-      </section>
-    </div>
+    <AuthLayout>
+      <form className="stack" onSubmit={submit}>
+        <AuthField label="Логин" id="username" autoComplete="username" placeholder="Введите логин"
+          value={username} onChange={event => setUsername(event.target.value)} />
+        <AuthField label="Пароль" id="password" type="password" autoComplete="current-password"
+          placeholder="Введите пароль" value={password} onChange={event => setPassword(event.target.value)} />
+        {error && <p className="alert alert--error" role="alert">{error}</p>}
+        <button className="btn btn--block" type="submit" disabled={busy}>
+          {busy ? "Проверяю…" : "Войти"} <Icon name="arrow" size={19} />
+        </button>
+      </form>
+      <div className="divider">Демо-аккаунты</div>
+      <div className="demo-row">
+        {DEMOS.map(demo => (
+          <button type="button" key={demo.username} disabled={busy}
+            aria-pressed={username === demo.username && password === demo.password}
+            title={"Подставить " + demo.username + " / " + demo.password}
+            onClick={() => { setUsername(demo.username); setPassword(demo.password); setError(""); }}>
+            <Icon name={demo.icon} size={19} />
+            <span>{demo.role}<small>{demo.username}</small></span>
+          </button>
+        ))}
+      </div>
+    </AuthLayout>
   );
 }

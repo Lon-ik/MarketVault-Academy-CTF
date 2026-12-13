@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { request } from "../api";
-import { useAuth } from "../auth";
 import { addToCart, checkoutCart, loadCart, removeFromCart, setQuantity } from "../cart";
 import Icon from "../components/Icon";
 import { formatPrice, onImageError, stockLabel } from "../shop";
 
 export default function CheckoutPage() {
-  const { user } = useAuth();
   const [cart, setCart] = useState(null);
   const [catalog, setCatalog] = useState([]);
   const [wallet, setWallet] = useState(null);
@@ -18,18 +16,21 @@ export default function CheckoutPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const [updating, setUpdating] = useState(false);
+  const [loading, setLoading] = useState(true);
+
   function refresh() {
     return Promise.all([
-      loadCart().then(setCart).catch(function () {}),
-      request("/api/wallet").then(function (data) { setWallet(data.balance); }).catch(function () {}),
+      loadCart().then(setCart).catch(() => setError("Не удалось загрузить корзину.")),
+      request("/api/wallet").then(function (data) { setWallet(data.balance); }).catch(() => setError("Не удалось загрузить баланс.")),
     ]);
   }
 
   useEffect(function () {
-    refresh();
+    refresh().finally(() => setLoading(false));
     request("/api/products")
       .then(function (data) { setCatalog(data.products); })
-      .catch(function () {});
+      .catch(() => setError("Не удалось загрузить товары."));
   }, []);
 
   const matches = useMemo(
@@ -40,41 +41,29 @@ export default function CheckoutPage() {
             return (item.title + " " + item.category).toLowerCase().indexOf(needle) !== -1;
           })
         : catalog;
-      return list.slice(0, 6);
+      return list;
     },
     [catalog, pickerQuery]
   );
 
-  async function change(productId, quantity) {
+  async function updateCart(operation) {
+    if (busy || updating) return;
     setError("");
+    setUpdating(true);
     try {
-      setCart(await setQuantity(productId, quantity));
+      setCart(await operation());
+      setConfirmed(false);
+      setNotice(null);
     } catch (err) {
       setError(err.message);
-    }
-  }
-
-  async function drop(productId) {
-    setError("");
-    try {
-      setCart(await removeFromCart(productId));
-    } catch (err) {
-      setError(err.message);
-    }
-  }
-
-  async function add(productId) {
-    setError("");
-    try {
-      setCart(await addToCart(productId, 1));
-      setPickerQuery("");
-    } catch (err) {
-      setError(err.message);
+    } finally {
+      setUpdating(false);
     }
   }
 
   async function confirmOrder() {
     setError("");
+    setUpdating(true);
     try {
       const framed = window.self !== window.top;
       const data = await request("/api/checkout/confirm", {
@@ -87,6 +76,8 @@ export default function CheckoutPage() {
     } catch (err) {
       setError(err.message);
       return null;
+    } finally {
+      setUpdating(false);
     }
   }
 
@@ -102,6 +93,7 @@ export default function CheckoutPage() {
           ", остаток на кошельке " + formatPrice(data.balance) + ".",
       });
       setConfirmed(false);
+      setCart(null);
       await refresh();
     } catch (err) {
       if (err.message === "insufficient funds") {
@@ -119,6 +111,9 @@ export default function CheckoutPage() {
   const items = cart ? cart.items : [];
   const total = cart ? cart.total : 0;
   const enough = wallet !== null && wallet >= total;
+  const blocked = busy || updating || loading;
+  const unavailable = items.some(item => item.quantity > item.stock);
+  if (loading) return <div className="loading-screen" role="status">Загружаем корзину…</div>;
 
   return (
     <div className="page">
@@ -172,8 +167,8 @@ export default function CheckoutPage() {
                     <button
                       className="btn btn--sm"
                       type="button"
-                      onClick={function () { add(item.id); }}
-                      disabled={item.stock <= 0}
+                      onClick={() => updateCart(() => addToCart(item.id, 1))}
+                      disabled={blocked || item.stock <= (items.find(row => row.productId === item.id)?.quantity || 0)}
                     >
                       Добавить
                     </button>
@@ -208,11 +203,11 @@ export default function CheckoutPage() {
                     <div className="cart-item__side">
                       <span className="price">{formatPrice(item.sum)}</span>
                       <span className="qty">
-                        <button type="button" onClick={function () { change(item.productId, item.quantity - 1); }} aria-label="Меньше">−</button>
+                        <button type="button" disabled={blocked} onClick={() => updateCart(() => setQuantity(item.productId, item.quantity - 1))} aria-label="Меньше">−</button>
                         <span>{item.quantity}</span>
-                        <button type="button" onClick={function () { change(item.productId, item.quantity + 1); }} aria-label="Больше">+</button>
+                        <button type="button" disabled={blocked || item.quantity >= Math.min(99, item.stock)} onClick={() => updateCart(() => setQuantity(item.productId, item.quantity + 1))} aria-label="Больше">+</button>
                       </span>
-                      <button className="btn btn--ghost btn--sm" type="button" onClick={function () { drop(item.productId); }}>
+                      <button className="btn btn--ghost btn--sm" type="button" disabled={blocked} onClick={() => updateCart(() => removeFromCart(item.productId))}>
                         Удалить
                       </button>
                     </div>
@@ -237,10 +232,10 @@ export default function CheckoutPage() {
                 </div>
               </dl>
 
-              <button className="btn btn--ghost btn--block" type="button" onClick={confirmOrder} disabled={confirmed}>
+              <button className="btn btn--ghost btn--block" type="button" onClick={confirmOrder} disabled={blocked || confirmed || unavailable}>
                 {confirmed ? "Заказ подтверждён" : "Подтвердить заказ"}
               </button>
-              <button className="btn btn--block" type="button" onClick={pay} disabled={busy || !enough}>
+              <button className="btn btn--block" type="button" onClick={pay} disabled={blocked || !confirmed || !enough || unavailable}>
                 {busy ? "Оплачиваю…" : "Оплатить с кошелька"}
               </button>
               {!enough && wallet !== null ? (
@@ -254,7 +249,7 @@ export default function CheckoutPage() {
       ) : (
         <section className="panel">
           <div className="panel__body empty stack">
-            <p>В заказе пока ничего нет.</p>
+            <p>{cart ? "В заказе пока ничего нет." : "Корзина недоступна."}</p>
             <div className="actions" style={{ justifyContent: "center" }}>
               <button className="btn" type="button" onClick={function () { setPickerOpen(true); }}>Добавить товар</button>
               <Link className="btn btn--ghost" to="/">Открыть каталог</Link>

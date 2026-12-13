@@ -1,50 +1,33 @@
 const KEY = "mv_theme";
 
-export function storedTheme() {
-  try {
-    return localStorage.getItem(KEY) || "system";
-  } catch (error) {
-    return "system";
-  }
-}
-
-export function resolveTheme(mode) {
-  if (mode === "light" || mode === "dark") return mode;
-  // Оформление стенда — тёмное (справочник NestJS), поэтому «системная» тема
-  // всегда открывается в тёмном варианте.
-  return "dark";
-}
-
-export function applyTheme(mode) {
-  const resolved = resolveTheme(mode);
+function applyTheme(mode) {
+  const resolved = mode === "dark" ? "dark" : "light";
   document.documentElement.dataset.theme = resolved;
   document.documentElement.style.colorScheme = resolved;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute(
+    "content", resolved === "dark" ? "#101113" : "#ffffff"
+  );
   return resolved;
-}
-
-export function setTheme(mode) {
-  try {
-    localStorage.setItem(KEY, mode);
-  } catch (error) {
-    /* приватный режим */
-  }
-  return applyTheme(mode);
 }
 
 export function initTheme() {
-  const mode = storedTheme();
-  const resolved = applyTheme(mode);
-  if (mode === "system" && window.matchMedia) {
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const handler = function () {
-      applyTheme("system");
-    };
-    if (media.addEventListener) media.addEventListener("change", handler);
-    else if (media.addListener) media.addListener(handler);
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  function sync() {
+    let saved;
+    try { saved = localStorage.getItem(KEY); } catch { /* No persistent storage */ }
+    if (saved === "dark" || saved === "light") return applyTheme(saved);
+    return applyTheme(media.matches ? "dark" : "light");
   }
-  return resolved;
+  media.addEventListener("change", sync);
+  return sync();
 }
 
 export function toggleTheme(current) {
-  return setTheme(current === "dark" ? "light" : "dark");
+  const next = applyTheme(current === "dark" ? "light" : "dark");
+  try {
+    localStorage.setItem(KEY, next);
+  } catch {
+    // Без доступа к хранилищу тема действует до перезагрузки.
+  }
+  return next;
 }

@@ -18,6 +18,7 @@ const SUGGESTIONS = [
 export default function SupportPage() {
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState("");
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [modelMode, setModelMode] = useState(false);
   const [error, setError] = useState("");
@@ -40,7 +41,8 @@ export default function SupportPage() {
           })
         );
       })
-      .catch(function () {});
+      .catch(() => setError("Не удалось загрузить историю диалога."))
+      .finally(() => setLoading(false));
 
     function handler(event) {
       if (typeof event.data !== "string" || !event.data.trim()) return;
@@ -61,7 +63,7 @@ export default function SupportPage() {
 
   async function send(text) {
     const value = String(text || "").trim();
-    if (!value || busy) return;
+    if (!value || busy || loading) return;
     setDraft("");
     setError("");
     setMessages(function (previous) {
@@ -98,8 +100,16 @@ export default function SupportPage() {
   }
 
   async function reset() {
-    await request("/api/support/reset", { method: "POST" }).catch(function () {});
-    setMessages([]);
+    setBusy(true);
+    setError("");
+    try {
+      await request("/api/support/reset", { method: "POST" });
+      setMessages([]);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -113,7 +123,7 @@ export default function SupportPage() {
             {modelMode ? " Подключена локальная модель." : " Работает встроенный движок правил."}
           </p>
         </div>
-        <button className="btn btn--ghost" type="button" onClick={reset}>Очистить диалог</button>
+        <button className="btn btn--ghost" type="button" onClick={reset} disabled={loading || busy}>Очистить диалог</button>
       </header>
 
       <div className="grid-2 grid-2--side">
@@ -171,7 +181,7 @@ export default function SupportPage() {
                   key={item}
                   type="button"
                   onClick={function () { send(item); }}
-                  disabled={busy}
+                  disabled={loading || busy}
                 >
                   {item}
                 </button>
@@ -189,7 +199,7 @@ export default function SupportPage() {
               placeholder="Напишите сообщение…"
               rows={2}
             />
-            <button className="btn" type="submit" disabled={!draft.trim() || busy}>
+            <button className="btn" type="submit" disabled={!draft.trim() || loading || busy}>
               <Icon name="support" size={16} />
               Отправить
             </button>

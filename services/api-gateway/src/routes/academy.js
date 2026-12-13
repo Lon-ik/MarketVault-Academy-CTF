@@ -5,6 +5,11 @@ const { deviceId } = require("../device");
 
 const router = express.Router();
 
+function academyFailure(res, error) {
+  console.error("Academy request failed", error.code || error.name);
+  return res.status(500).json({ error: "Не удалось загрузить данные обучения. Повторите попытку через минуту." });
+}
+
 // Прогресс живёт только на устройстве (cookie mv_device). Аккаунт на него не влияет:
 // под другим логином на том же браузере видно ровно то, что решено здесь.
 async function progressFor(device) {
@@ -44,7 +49,7 @@ router.get("/challenges", requireUser, async (req, res) => {
     );
     return res.json({ challenges: result.rows });
   } catch (error) {
-    return res.status(500).json({ error: error.message });
+    return academyFailure(res, error);
   }
 });
 
@@ -85,7 +90,7 @@ router.get("/progress", requireUser, async (req, res) => {
       recent: recent.rows,
     });
   } catch (error) {
-    return res.status(500).json({ error: error.message });
+    return academyFailure(res, error);
   }
 });
 
@@ -112,7 +117,7 @@ router.get("/challenges/:slug/hints", requireUser, async (req, res) => {
       hint_2: level >= 2 ? challenge.hint_2 : null,
     });
   } catch (error) {
-    return res.status(500).json({ error: error.message });
+    return academyFailure(res, error);
   }
 });
 
@@ -140,7 +145,7 @@ router.post("/challenges/:slug/reveal", requireUser, async (req, res) => {
       secure_code: challenge.secure_code,
     });
   } catch (error) {
-    return res.status(500).json({ error: error.message });
+    return academyFailure(res, error);
   }
 });
 
@@ -178,7 +183,7 @@ router.post("/challenges/:slug/solve", requireUser, async (req, res) => {
     );
     return res.json({ solved: true, progress: await progressFor(device) });
   } catch (error) {
-    return res.status(500).json({ error: error.message });
+    return academyFailure(res, error);
   }
 });
 

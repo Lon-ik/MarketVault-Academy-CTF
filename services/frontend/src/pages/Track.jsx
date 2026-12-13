@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { request } from "../api";
 import Icon from "../components/Icon";
+import { SelfCheck } from "../components/Instructor";
 import Stars from "../components/Stars";
-import { pointsFor } from "../game";
+import { pointsFor, DIFFICULTY_LABELS } from "../game";
 import { moduleFor, serviceMeta } from "../guidance";
 import { TRACKS } from "../learn";
 
@@ -97,7 +98,7 @@ export default function TrackPage() {
   return (
     <div className="page">
       <nav className="breadcrumb" aria-label="Навигация">
-        <Link to="/">Задания</Link>
+        <Link to="/challenges">Задания</Link>
         <span>/</span>
         <Link to="/path">Учебный план</Link>
         <span>/</span>
@@ -107,7 +108,7 @@ export default function TrackPage() {
       <header className="page-head">
         <div className="page-head__text">
           <p className="eyebrow">
-            Трек {index + 1} из {TRACKS.length} · {track.level}
+            Трек {index + 1} из {TRACKS.length} · {DIFFICULTY_LABELS[track.level]}
           </p>
           <h1>{track.title}</h1>
           <p className="page-sub">{track.goal}</p>
@@ -121,9 +122,9 @@ export default function TrackPage() {
           <Link className="btn" to={"/challenge/" + nextStep.slug}>
             {solved ? "Продолжить трек" : "Начать трек"}
           </Link>
-        ) : (
+        ) : total > 0 ? (
           <span className="chip chip--solved">Трек закрыт</span>
-        )}
+        ) : null}
       </header>
 
       <div className="challenge-layout">
@@ -173,6 +174,7 @@ export default function TrackPage() {
         </section>
 
         <aside className="challenge-side">
+          <SelfCheck track={track} />
           <section className="panel">
             <div className="panel__head">
               <h2>Прогресс</h2>

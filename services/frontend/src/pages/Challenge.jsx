@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useOutletContext, useParams, useSearchParams } from "react-router-dom";
+import { nextLesson } from "../study";
 import { request } from "../api";
 import CodeBlock from "../components/CodeBlock";
 import HintModal from "../components/HintModal";
@@ -17,7 +18,14 @@ export default function ChallengePage() {
   const [flag, setFlag] = useState("");
   const [message, setMessage] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [helpOpen, setHelpOpen] = useState(false);
+  const { openInstructor } = useOutletContext();
+  const [params, setParams] = useSearchParams();
+  const helpOpen = params.has("help");
+
+  function recordHint() {
+    setChallenge(item => ({ ...item, hints_used: Number(item.hints_used || 0) + 1 }));
+    window.dispatchEvent(new Event("mv:progress-changed"));
+  }
 
   useEffect(
     function () {
@@ -94,7 +102,7 @@ export default function ChallengePage() {
           <div className="panel__body stack">
             <h1>Задание не найдено</h1>
             <p className="muted">{error}</p>
-            <Link className="btn btn--ghost" to="/">
+            <Link className="btn btn--ghost" to="/challenges">
               Вернуться к списку заданий
             </Link>
           </div>
@@ -108,16 +116,13 @@ export default function ChallengePage() {
   }
 
   const meta = serviceMeta(challenge.service);
-  const nextInTrack = track
-    ? track.slugs
-        .map(function (item) { return catalog.find(function (entry) { return entry.slug === item; }); })
-        .find(function (item) { return item && !item.is_solved && item.slug !== slug; })
-    : null;
+  const next = nextLesson(catalog, slug);
+  const sameTrack = track && track.slugs.includes(next?.slug);
 
   return (
     <div className="page">
       <nav className="breadcrumb" aria-label="Навигация">
-        <Link to="/">Задания</Link>
+        <Link to="/challenges">Задания</Link>
         <span>/</span>
         <Link to={track ? "/track/" + track.id : "/path"}>{track ? track.title : meta.title}</Link>
         {position ? (
@@ -143,10 +148,14 @@ export default function ChallengePage() {
             <span className="chip chip--service">{meta.title}</span>
           </div>
         </div>
-        <button className="btn btn--ghost" type="button" onClick={function () { setHelpOpen(true); }}>
-          <Icon name="info" size={16} />
-          Подсказки и разбор
-        </button>
+        <div className="actions">
+          <button className="btn btn--ghost" type="button" onClick={openInstructor}>
+            <Icon name="academy" size={18} /> Инструктор
+          </button>
+          <button className="btn" type="button" onClick={() => setParams({ help: "1" }, { replace: true })}>
+            <Icon name="info" size={17} /> Подсказки и разбор
+          </button>
+        </div>
       </header>
 
       <div className="challenge-layout">
@@ -164,11 +173,8 @@ export default function ChallengePage() {
             </div>
           </section>
 
-          <section className="panel">
-            <div className="panel__head">
-              <h2>Как подступаться</h2>
-              <span className="panel__meta">методика</span>
-            </div>
+          <details className="panel lesson-details">
+            <summary>Методика и самопроверка</summary>
             <div className="panel__body">
               <div className="learn-grid">
                 <div className="learn-block">
@@ -223,13 +229,10 @@ export default function ChallengePage() {
                 </div>
               </div>
             </div>
-          </section>
+          </details>
 
-          <section className="panel">
-            <div className="panel__head">
-              <h2>Отчёт о задаче</h2>
-              <span className="panel__meta">что записать после решения</span>
-            </div>
+          <details className="panel lesson-details">
+            <summary>Что включить в отчёт</summary>
             <div className="panel__body">
               <ul className="learn-list">
                 <li>Запрос и точный payload, который привёл к результату.</li>
@@ -237,7 +240,7 @@ export default function ChallengePage() {
                 <li>Какую защиту вы бы добавили и как её проверить тестом.</li>
               </ul>
             </div>
-          </section>
+          </details>
         </div>
 
         <aside className="challenge-side">
@@ -302,14 +305,14 @@ export default function ChallengePage() {
             </div>
           </section>
 
-          {nextInTrack ? (
+          {next ? (
             <section className="panel">
               <div className="panel__head">
-                <h2>Дальше в треке</h2>
+                <h2>{sameTrack ? "Дальше в треке" : "Следующее задание"}</h2>
               </div>
               <div className="panel__body stack">
-                <p>{nextInTrack.title}</p>
-                <Link className="btn btn--ghost btn--sm" to={"/challenge/" + nextInTrack.slug}>
+                <p>{next.title}</p>
+                <Link className="btn btn--ghost btn--sm" to={"/challenge/" + next.slug}>
                   Перейти к заданию
                 </Link>
               </div>
@@ -318,13 +321,13 @@ export default function ChallengePage() {
         </aside>
       </div>
 
-      {helpOpen ? (
-        <HintModal
-          slug={slug}
-          category={challenge.category}
-          onClose={function () { setHelpOpen(false); }}
-        />
-      ) : null}
+      <HintModal
+        open={helpOpen}
+        slug={slug}
+        category={challenge.category}
+        onHint={recordHint}
+        onClose={() => setParams({}, { replace: true })}
+      />
     </div>
   );
 }

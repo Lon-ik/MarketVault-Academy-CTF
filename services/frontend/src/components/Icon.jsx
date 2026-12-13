@@ -1,4 +1,15 @@
 const PATHS = {
+  heart: <path d="M20.5 5.8a5.3 5.3 0 0 0-7.5 0l-1 1-1-1a5.3 5.3 0 0 0-7.5 7.5L12 21l8.5-7.7a5.3 5.3 0 0 0 0-7.5Z" />,
+  arrow: <path d="M4 12h16m-6-6 6 6-6 6" />,
+  list: <path d="M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12" />,
+  showcase: <><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 12h18m-9 0v9"/></>,
+  lock: <><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 14v3" /></>,
+  eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>,
+  eyeOff: <path d="m3 3 18 18M10.5 5q7-1 11.5 7l-2 3M6 6.5Q3 9 2 12q5.5 10 15 5.5M9 10a3 3 0 0 0 4 4" />,
+  mail: <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="m4 7 8 6 8-6" /></>,
+  academy: <path d="M2 9l10-5 10 5-10 5L2 9Zm4 2v5q6 5 12 0v-5m4-2v7" />,
+  sort: <path d="M7 4v16m-4-4 4 4 4-4M17 20V4m-4 4 4-4 4 4" />,
+  store: <><path d="M4 12v8h16v-8M3 8l2-5h14l2 5M3 8a3 3 0 1 0 6 0 3 3 0 1 0 6 0 3 3 0 1 0 6 0M9 20v-5h6v5" /></>,
   dashboard: (
     <>
       <rect x="3" y="3" width="7.5" height="7.5" rx="2" />

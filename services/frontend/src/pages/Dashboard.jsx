@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useOutletContext } from "react-router-dom";
+import { nextLesson } from "../study";
 import { request } from "../api";
 import ChallengeCard from "../components/ChallengeCard";
 import Icon from "../components/Icon";
-import Stars from "../components/Stars";
 import {
   achievementsFor,
   maxScoreFor,
   pointsFor,
-  rankFor,
+  completedTracks,
+  DIFFICULTY_LABELS,
   scoreFor,
 } from "../game";
 import { serviceMeta, trackProgress } from "../guidance";
@@ -21,6 +22,7 @@ const STATUS = [
 ];
 
 export default function DashboardPage() {
+  const { openInstructor } = useOutletContext();
   const [challenges, setChallenges] = useState([]);
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState("");
@@ -91,10 +93,9 @@ export default function DashboardPage() {
   const total = progress ? progress.total : challenges.length;
   const score = useMemo(function () { return scoreFor(challenges); }, [challenges]);
   const maxScore = useMemo(function () { return maxScoreFor(challenges); }, [challenges]);
-  const rank = rankFor(solved);
   const achievements = useMemo(function () { return achievementsFor(challenges); }, [challenges]);
   const unlocked = achievements.filter(function (item) { return item.unlocked; }).length;
-  const next = challenges.find(function (item) { return !item.is_solved; });
+  const next = nextLesson(challenges);
   const percent = total ? (solved / total) * 100 : 0;
   const done = total > 0 && solved === total;
 
@@ -105,17 +106,21 @@ export default function DashboardPage() {
     setStatus("all");
   }
 
+  if (!progress && !error) return <div className="loading-screen" role="status">Загружаем задания…</div>;
+  if (error) return <p className="alert alert--error" role="alert">{error}</p>;
+
   return (
     <div className="page">
       <section className="hero">
         <div className="hero__text">
           <p className="hero__eyebrow">Учебный стенд</p>
-          <h1>Практика по веб-безопасности на живых сервисах</h1>
-          <p>
-            {total} намеренно уязвимых сценария на пяти приложениях: сервис входа, API-шлюз с
-            GraphQL, устаревший PHP-портал, склад на Go и веб-интерфейс. Разбирайте задачи по
-            трекам, забирайте флаги и фиксируйте, как правильно чинить каждую ошибку.
-          </p>
+          <h1>Практика по веб-безопасности</h1>
+          <p>Выберите трек или продолжите с первого нерешённого задания.</p>
+          <div className="actions study-actions">
+            <Link to="/path" className="btn"><Icon name="path" /> Учебный план</Link>
+            <button type="button" className="btn btn--ghost" onClick={openInstructor}><Icon name="academy" /> Инструктор</button>
+            <a href="#exercises" className="btn btn--ghost">Все задания</a>
+          </div>
         </div>
         <div className="hero__stats">
           <div className="stat">
@@ -127,8 +132,8 @@ export default function DashboardPage() {
             <strong>{score}</strong>
           </div>
           <div className="stat">
-            <span>Ранг</span>
-            <strong style={{ fontSize: 15 }}>{rank.name}</strong>
+            <span>Треки</span>
+            <strong>{completedTracks(challenges)}/{TRACKS.length}</strong>
           </div>
         </div>
         <div className="hero__bar">
@@ -138,12 +143,10 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {error ? <p className="alert alert--error">{error}</p> : null}
-
       <div className="grid-2">
         <section className="panel">
           <div className="panel__head">
-            <h2>Продолжить обучение</h2>
+            <h2>{done ? "Результат" : solved ? "Продолжить обучение" : "Первое задание"}</h2>
             <span className="panel__meta">{maxScore ? score + " / " + maxScore + " XP" : ""}</span>
           </div>
           <div className="panel__body">
@@ -152,7 +155,7 @@ export default function DashboardPage() {
                 <div className="tag-row">
                   <span className="chip chip--service">{serviceMeta(next.service).short}</span>
                   <span className="chip">{next.category}</span>
-                  <span className={"chip chip--" + next.difficulty}>{next.difficulty}</span>
+                  <span className={"chip chip--" + next.difficulty}>{DIFFICULTY_LABELS[next.difficulty]}</span>
                 </div>
                 <h3 style={{ fontSize: 17 }}>{next.title}</h3>
                 <p className="muted" style={{ fontSize: 13.5 }}>{next.description}</p>
@@ -212,7 +215,7 @@ export default function DashboardPage() {
       <section className="panel">
         <div className="panel__head">
           <h2>Учебные треки</h2>
-          <span className="panel__meta">{TRACKS.length} направления, от разведки к логике</span>
+          <span className="panel__meta">Всего треков · {TRACKS.length}</span>
         </div>
         <div className="panel__body">
           <div className="track-grid">
@@ -224,7 +227,7 @@ export default function DashboardPage() {
                   <div className="track-card__head">
                     <Icon name={info.solved === info.total && info.total > 0 ? "check" : "target"} size={18} />
                     <h3>{track.title}</h3>
-                    <span className="chip track-card__level">{track.level}</span>
+                    <span className="chip track-card__level">{DIFFICULTY_LABELS[track.level]}</span>
                   </div>
                   <p className="track-card__goal">{track.goal}</p>
                   <div className="progress progress--sm">
@@ -273,7 +276,7 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      <section className="panel">
+      <section className="panel" id="exercises">
         <div className="panel__head">
           <h2>Все задания</h2>
           <span className="panel__meta">{filtered.length} из {challenges.length}</span>
@@ -302,9 +305,7 @@ export default function DashboardPage() {
             <span>Сложность</span>
             <select value={difficulty} onChange={function (event) { setDifficulty(event.target.value); }}>
               <option value="all">Любая</option>
-              <option value="easy">easy</option>
-              <option value="medium">medium</option>
-              <option value="hard">hard</option>
+              {Object.entries(DIFFICULTY_LABELS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select>
           </label>
           <div className="field">

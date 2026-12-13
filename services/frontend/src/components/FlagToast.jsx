@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Icon from "./Icon";
 
 export default function FlagToast() {
   const [flags, setFlags] = useState([]);
@@ -53,6 +54,10 @@ export default function FlagToast() {
               <span className="toast__label">Флаг получен</span>
               <button className="btn btn--ghost btn--sm" type="button" onClick={function () { copy(flag); }}>
                 Копировать
+              </button>
+              <button type="button" className="icon-btn" aria-label="Закрыть уведомление"
+                onClick={() => setFlags(items => items.filter(item => item !== flag))}>
+                <Icon name="close" />
               </button>
             </div>
             <code>{flag}</code>

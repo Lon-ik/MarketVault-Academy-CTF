@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { request } from "../api";
 import { addToCart } from "../cart";
 import Icon from "../components/Icon";
+import { FavoriteButton } from "../components/ProductCard";
 import Reviews from "../components/Reviews";
 import { formatPrice, onImageError, stockLabel } from "../shop";
 
@@ -11,6 +12,7 @@ export default function ProductDetailsPage() {
   const [product, setProduct] = useState(null);
   const [reviews, setReviews] = useState([]);
   const [error, setError] = useState("");
+  const [adding, setAdding] = useState(false);
   const [buying, setBuying] = useState(false);
   const [result, setResult] = useState(null);
   const [cartNotice, setCartNotice] = useState("");
@@ -37,6 +39,7 @@ export default function ProductDetailsPage() {
   }, [id]);
 
   async function toCart() {
+    setAdding(true);
     setCartNotice("");
     setResult(null);
     try {
@@ -44,11 +47,14 @@ export default function ProductDetailsPage() {
       setCartNotice("Товар добавлен в корзину. Товаров в заказе: " + cart.count + ".");
     } catch (err) {
       setResult({ ok: false, text: err.message });
+    } finally {
+      setAdding(false);
     }
   }
 
   async function buy() {
     setBuying(true);
+    setCartNotice("");
     setResult(null);
     try {
       const data = await request("/api/checkout", {
@@ -103,7 +109,10 @@ export default function ProductDetailsPage() {
         </div>
 
         <div className="product-detail__info">
-          <span className="chip chip--service">{product.category}</span>
+          <div className="tag-row">
+            <span className="chip chip--service">{product.category}</span>
+            <FavoriteButton product={product} />
+          </div>
           <h1>{product.title}</h1>
           <p className="page-sub">{product.description}</p>
           <p className={"stock-badge stock-badge--" + stock.tone}>{stock.text}</p>
@@ -112,11 +121,11 @@ export default function ProductDetailsPage() {
             {product.shop ? "Магазин: " + product.shop.title + " (@" + product.seller + ")" : "Продавец: " + product.seller}
           </p>
           <div className="buy-row">
-            <button className="btn btn--ghost" type="button" onClick={toCart} disabled={!product.stock}>
+            <button className="btn btn--ghost" type="button" onClick={toCart} disabled={adding || buying || product.stock <= 0}>
               <Icon name="cart" size={16} />
               В корзину
             </button>
-            <button className="btn" type="button" onClick={buy} disabled={buying || !product.stock}>
+            <button className="btn" type="button" onClick={buy} disabled={adding || buying || product.stock <= 0}>
               {buying ? "Оформляю…" : "Купить сейчас"}
             </button>
           </div>

@@ -19,8 +19,8 @@ export function AuthProvider({ children }) {
         if (active) setUser(data.user);
       })
       .catch(() => {
-        localStorage.removeItem("mv_token");
         if (active) {
+          localStorage.removeItem("mv_token");
           setToken(null);
           setUser(null);
         }

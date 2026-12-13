@@ -1,10 +1,10 @@
-const LEVELS = { easy: 1, medium: 2, hard: 3 };
+import { DIFFICULTY_LABELS } from "../game";
 
-export const DIFFICULTY_TEXT = { easy: "easy", medium: "medium", hard: "hard" };
+const LEVELS = { easy: 1, medium: 2, hard: 3 };
 
 export default function Stars({ difficulty, showLabel = false }) {
   const level = LEVELS[difficulty] || 1;
-  const label = DIFFICULTY_TEXT[difficulty] || difficulty;
+  const label = DIFFICULTY_LABELS[difficulty] || difficulty;
   return (
     <span className={"stars stars--" + difficulty} title={"Сложность: " + label}>
       {[1, 2, 3].map(function (index) {

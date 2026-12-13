@@ -1,28 +1,18 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import Dialog from "./Dialog";
 import { Link } from "react-router-dom";
-import { pointsFor, rankFor, scoreFor } from "../game";
+import { pointsFor, completedTracks, scoreFor } from "../game";
 import { serviceMeta } from "../guidance";
+import { TRACKS } from "../learn";
 import Icon from "./Icon";
 import Stars from "./Stars";
 
-export default function ChallengesDrawer({ open, onClose, challenges, progress }) {
+export default function ChallengesDrawer({ onClose, challenges, progress }) {
   const [query, setQuery] = useState("");
-
-  useEffect(function () {
-    if (!open) return undefined;
-    function onKey(event) {
-      if (event.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", onKey);
-    return function () {
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open, onClose]);
 
   const solved = progress ? progress.solved : 0;
   const total = progress ? progress.total : challenges.length;
   const percent = total ? (solved / total) * 100 : 0;
-  const rank = rankFor(solved);
   const score = useMemo(function () { return scoreFor(challenges); }, [challenges]);
 
   const filtered = useMemo(
@@ -36,16 +26,11 @@ export default function ChallengesDrawer({ open, onClose, challenges, progress }
     [challenges, query]
   );
 
-  if (!open) return null;
-
   return (
-    <div className="drawer-root">
-      <button className="drawer-scrim" type="button" aria-label="Закрыть панель" onClick={onClose} />
-
-      <aside className="drawer" role="dialog" aria-modal="true" aria-label="Прогресс и задания">
+      <Dialog className="drawer" label="Прогресс и задания" onClose={onClose}>
         <header className="drawer__head">
           <div>
-            <p className="eyebrow">Scoreboard</p>
+            <p className="eyebrow">MarketVault Academy</p>
             <h2>Прогресс и задания</h2>
           </div>
           <button className="icon-btn" type="button" onClick={onClose} aria-label="Закрыть">
@@ -54,7 +39,9 @@ export default function ChallengesDrawer({ open, onClose, challenges, progress }
         </header>
 
         <div className="drawer__body">
-          <section className="drawer__progress">
+          {!progress ? <p role="status">Загружаем прогресс…</p> : progress.error ? (
+            <p role="alert">Прогресс временно недоступен. Обновите страницу через минуту.</p>
+          ) : <section className="drawer__progress">
             <div className="agent-card__row">
               <span>Решено</span>
               <span>{solved} из {total}</span>
@@ -63,15 +50,16 @@ export default function ChallengesDrawer({ open, onClose, challenges, progress }
               <div className="progress__fill" style={{ width: percent + "%" }} />
             </div>
             <div className="drawer__stats">
-              <div><span>Ранг</span><strong>{rank.name}</strong></div>
+              <div><span>Треки</span><strong>{completedTracks(challenges)} из {TRACKS.length}</strong></div>
               <div><span>Очки</span><strong>{score}</strong></div>
-              <div><span>До след.</span><strong>{rank.next ? rank.toNext : "—"}</strong></div>
+              <div><span>Осталось</span><strong>{total - solved}</strong></div>
             </div>
-          </section>
+          </section>}
 
           <nav className="drawer__links">
             <Link className="btn btn--ghost btn--sm" to="/challenges" onClick={onClose}>Все задания</Link>
             <Link className="btn btn--ghost btn--sm" to="/path" onClick={onClose}>Учебный план</Link>
+            <Link className="btn btn--ghost btn--sm" to="/search" onClick={onClose}>Поиск</Link>
           </nav>
 
           <label className="field">
@@ -112,7 +100,6 @@ export default function ChallengesDrawer({ open, onClose, challenges, progress }
             ) : null}
           </ul>
         </div>
-      </aside>
-    </div>
+      </Dialog>
   );
 }

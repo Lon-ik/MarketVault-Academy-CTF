@@ -1,172 +1,174 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useOutletContext, useSearchParams } from "react-router-dom";
 import { request } from "../api";
-import { formatPrice, onImageError, stockLabel } from "../shop";
 import Icon from "../components/Icon";
+import ProductCard from "../components/ProductCard";
+import Showcase from "../components/Showcase";
+
+const views = [
+  { id: "showcase", name: "Витрина", icon: "showcase" },
+  { id: "grid", name: "Плитка", icon: "dashboard" },
+  { id: "list", name: "Список", icon: "list" },
+];
+
+function storedView() {
+  try {
+    const saved = localStorage.getItem("mv_catalog_view");
+    if (views.some(view => view.id === saved)) return saved;
+  } catch { /* Default view */ }
+  return "showcase";
+}
 
 export default function ShopPage() {
-  const [products, setProducts] = useState([]);
-  const [categories, setCategories] = useState([]);
+  const { favorites } = useOutletContext();
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const [view, setView] = useState(storedView);
+  const [catalog, setCatalog] = useState(null);
   const [shops, setShops] = useState([]);
-  const [category, setCategory] = useState("all");
-  const [shop, setShop] = useState("all");
-  const [query, setQuery] = useState("");
   const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const category = params.get("category") || "";
+  const shop = params.get("shop") || "";
+  const query = params.get("q")?.trim() || "";
+  const sort = params.get("sort") || "";
+  const saved = params.has("saved");
+  const inStock = params.has("stock");
 
-  useEffect(function () {
+  useEffect(() => {
     let active = true;
-    request("/api/products")
-      .then(function (data) {
-        if (!active) return;
-        setProducts(data.products);
-        setCategories(data.categories);
-      })
-      .catch(function (err) {
-        if (active) setError(err.message);
-      });
-    request("/api/shops")
-      .then(function (data) {
-        if (active) setShops(data.shops);
-      })
-      .catch(function () {});
-    return function () {
-      active = false;
-    };
-  }, []);
+    setError("");
+    request("/api/products").then(data => {
+      if (active) setCatalog(data);
+    }).catch(err => {
+      if (active) setError(err.message);
+    });
+    request("/api/shops").then(data => {
+      if (active) setShops(data.shops);
+    }).catch(() => { /* Filtering still works with product.shop. */ });
+    return () => { active = false; };
+  }, [attempt]);
 
-  const filtered = useMemo(
-    function () {
-      const needle = query.trim().toLowerCase();
-      return products.filter(function (item) {
-        if (category !== "all" && item.category !== category) return false;
-        if (shop !== "all" && (!item.shop || String(item.shop.id) !== String(shop))) return false;
-        if (!needle) return true;
-        const haystack = item.title + " " + item.description + " " + (item.shop ? item.shop.title : "");
-        return haystack.toLowerCase().indexOf(needle) !== -1;
-      });
-    },
-    [products, category, shop, query]
+  useEffect(() => {
+    if (catalog && location.hash === "#catalog") document.getElementById("catalog")?.scrollIntoView();
+  }, [location.key, catalog]);
+
+  function filter(key, value) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  }
+
+  function changeView(next) {
+    setView(next);
+    try { localStorage.setItem("mv_catalog_view", next); } catch { /* Session only */ }
+  }
+
+  if (error) return (
+    <div className="empty stack">
+      <h1>Не удалось загрузить каталог</h1>
+      <p role="alert">{error}</p>
+      <button type="button" className="btn" onClick={() => setAttempt(attempt + 1)}>Повторить</button>
+    </div>
   );
+  if (!catalog) return <div className="loading-screen" role="status">Загружаем каталог…</div>;
+
+  const { products, categories } = catalog;
+  const sellers = shops.length ? shops : Array.from(new Map(
+    products.filter(item => item.shop).map(item => [item.shop.id, item.shop])
+  ).values());
+  const selectedShop = sellers.find(item => String(item.id) === shop);
+  const needle = query.toLowerCase();
+  const filtered = products.filter(item => {
+    if (category && item.category !== category) return false;
+    if (shop && String(item.shop?.id) !== shop) return false;
+    if (saved && !favorites.includes(item.id)) return false;
+    if (inStock && item.stock <= 0) return false;
+    return [item.title, item.category, item.description, item.shop?.title, item.seller]
+      .join(" ").toLowerCase().includes(needle);
+  });
+
+  if (sort === "low") filtered.sort((a, b) => a.price - b.price);
+  if (sort === "high") filtered.sort((a, b) => b.price - a.price);
+  if (sort === "name") filtered.sort((a, b) => a.title.localeCompare(b.title, "ru"));
+
+  const showBanner = view === "showcase" && !saved && !category && !query && !shop && !inStock && !sort;
+  const title = saved ? "Избранное" : query ? "Результаты поиска" : category || "Каталог товаров";
 
   return (
-    <div className="page">
-      <section className="shop-hero">
-        <div>
-          <p className="eyebrow">MarketVault Store</p>
-          <h1>Электроника с доставкой за день</h1>
-          <p className="page-sub">
-            Смартфоны, ноутбуки, наушники, умные часы и роутеры. Гарантия 24 месяца,
-            возврат в течение 14 дней.
-          </p>
-        </div>
-        <div className="shop-hero__stats">
-          <div className="stat"><span>Товаров</span><strong>{products.length}</strong></div>
-          <div className="stat"><span>Магазинов</span><strong>{shops.length}</strong></div>
-          <div className="stat"><span>Доставка</span><strong style={{ fontSize: 15 }}>1 день</strong></div>
-        </div>
-      </section>
-
-      <section className="panel">
-        <div className="panel__head">
-          <h2>Магазины</h2>
-          <span className="panel__meta">{shops.length} продавцов</span>
-        </div>
-        <div className="panel__body">
-          <div className="shop-grid">
-            <button
-              className={shop === "all" ? "shop-card is-active" : "shop-card"}
-              type="button"
-              onClick={function () { setShop("all"); }}
-            >
-              <strong>Все магазины</strong>
-              <span className="meta-text">{products.length} товаров</span>
-            </button>
-            {shops.map(function (item) {
-              return (
-                <button
-                  key={item.id}
-                  className={String(shop) === String(item.id) ? "shop-card is-active" : "shop-card"}
-                  type="button"
-                  onClick={function () { setShop(String(item.id)); }}
-                >
-                  <strong>{item.title}</strong>
-                  <span className="meta-text">@{item.owner} · {item.products} товаров</span>
-                  <span className="shop-card__desc">{item.description}</span>
-                </button>
-              );
-            })}
+    <div className={"catalog catalog--" + view}>
+      <nav className="categories" aria-label="Категории товаров">
+        {["", ...categories].map(item => (
+          <button type="button" key={item} aria-pressed={category === item}
+            onClick={() => filter("category", item)}>{item || "Все товары"}</button>
+        ))}
+      </nav>
+      {showBanner && <Showcase />}
+      <section id="catalog" className="catalog__body">
+        <header className="catalog-head">
+          <h1>{title} <span>{filtered.length}</span></h1>
+          <div className="filters-shop">
+            <label className="select-box category-select">
+              <Icon name="dashboard" />
+              <select aria-label="Категория" value={category} onChange={event => filter("category", event.target.value)}>
+                <option value="">Все категории</option>
+                {categories.map(item => <option key={item}>{item}</option>)}
+              </select>
+            </label>
+            <label className="select-box">
+              <Icon name="store" />
+              <select aria-label="Магазин" value={shop} onChange={event => filter("shop", event.target.value)}>
+                <option value="">Все магазины</option>
+                {sellers.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+              </select>
+            </label>
+            <label className="select-box">
+              <Icon name="sort" />
+              <select aria-label="Сортировка" value={sort} onChange={event => filter("sort", event.target.value)}>
+                <option value="">По умолчанию</option>
+                <option value="low">Сначала дешевле</option>
+                <option value="high">Сначала дороже</option>
+                <option value="name">По названию</option>
+              </select>
+            </label>
+            <label className="stock-filter">
+              <input type="checkbox" checked={inStock} onChange={event => filter("stock", event.target.checked ? "1" : "")} />
+              В наличии
+            </label>
+            {(category || shop || query || sort || inStock) && (
+              <button type="button" className="reset-filter" onClick={() => setParams(saved ? { saved: "1" } : {})}>
+                Сбросить <Icon name="close" size={15} />
+              </button>
+            )}
           </div>
-        </div>
-      </section>
-
-      <section className="panel">
-        <div className="shop-toolbar">
-          <label className="field field--grow">
-            <span className="visually-hidden">Поиск по каталогу</span>
-            <input
-              type="search"
-              value={query}
-              onChange={function (event) { setQuery(event.target.value); }}
-              placeholder="Поиск по каталогу"
-            />
-          </label>
-          <div className="chip-row">
-            <button
-              className={category === "all" ? "chip chip--brand" : "chip"}
-              type="button"
-              onClick={function () { setCategory("all"); }}
-            >
-              Все
-            </button>
-            {categories.map(function (item) {
-              return (
-                <button
-                  key={item}
-                  className={category === item ? "chip chip--brand" : "chip"}
-                  type="button"
-                  onClick={function () { setCategory(item); }}
-                >
-                  {item}
-                </button>
-              );
-            })}
+          <div className="view-switch" role="group" aria-label="Вид каталога">
+            {views.map(item => (
+              <button type="button" className="icon-btn" key={item.id} aria-label={item.name} title={item.name}
+                aria-pressed={view === item.id} onClick={() => changeView(item.id)}>
+                <Icon name={item.icon} size={18} />
+              </button>
+            ))}
           </div>
-        </div>
-
-        <div className="panel__body">
-          {error ? <p className="alert alert--error">{error}</p> : null}
-          {filtered.length ? (
-            <div className="product-grid">
-              {filtered.map(function (item) {
-                const stock = stockLabel(item.stock);
-                return (
-                  <Link className="product-card" to={"/product/" + item.id} key={item.id}>
-                    <span className="product-card__media">
-                      <img src={item.image_url} alt={item.title} onError={onImageError} loading="lazy" />
-                      <span className={"stock-badge stock-badge--" + stock.tone}>{stock.text}</span>
-                    </span>
-                    <span className="product-card__body">
-                      <span className="product-card__tags">
-                        <span className="chip chip--service">{item.category}</span>
-                        {item.shop ? <span className="chip">{item.shop.title}</span> : null}
-                      </span>
-                      <strong className="product-card__title">{item.title}</strong>
-                      <span className="product-card__desc">{item.description}</span>
-                      <span className="product-card__foot">
-                        <span className="price">{formatPrice(item.price)}</span>
-                        <span className="product-card__more">
-                          Подробнее <Icon name="chevron" size={14} />
-                        </span>
-                      </span>
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="empty"><p>Ничего не нашлось. Измените запрос или категорию.</p></div>
-          )}
-        </div>
+        </header>
+        {selectedShop && (
+          <div className="seller-info">
+            <strong>{selectedShop.title}</strong>
+            {selectedShop.owner && <span>@{selectedShop.owner}</span>}
+            {selectedShop.description}
+          </div>
+        )}
+        {filtered.length ? (
+          <div className="product-grid">
+            {filtered.map(item => <ProductCard key={item.id} product={item} detailed={view === "list"} />)}
+          </div>
+        ) : (
+          <div className="empty stack">
+            <h2>{saved && !favorites.length ? "В избранном пока пусто" : "Товары не найдены"}</h2>
+            <p>{saved && !favorites.length ? "Нажмите на сердце рядом с понравившимся товаром." : "Попробуйте другой запрос или сбросьте фильтры."}</p>
+            <Link to="/" className="btn">Все товары</Link>
+          </div>
+        )}
       </section>
     </div>
   );

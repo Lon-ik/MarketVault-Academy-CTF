@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth";
 import FlagToast from "./components/FlagToast";
 import Layout from "./components/Layout";
@@ -18,11 +18,12 @@ import TrackPage from "./pages/Track";
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
+  const { pathname, search, hash } = useLocation();
   if (loading) {
     return <div className="loading-screen">Проверяю сессию…</div>;
   }
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" state={{ from: pathname + search + hash }} replace />;
   }
   return children;
 }
@@ -51,6 +52,7 @@ export default function App() {
           <Route path="/support" element={<SupportPage />} />
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/leaderboard" element={<Navigate to="/path" replace />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

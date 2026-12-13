@@ -1,24 +1,23 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import Dialog from "./Dialog";
+import { primers } from "../primers";
+import { examples } from "../examples";
 import { request } from "../api";
 import { moduleFor } from "../guidance";
 import CodeBlock from "./CodeBlock";
 import Icon from "./Icon";
 
-function safeText(text) {
-  return String(text || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-}
-
 function WithLinks({ text }) {
-  if (!text) return null;
-  const escaped = safeText(text).replace(/(https?:\/\/[^\s<]+)/g, function (match) {
-    const tail = match.match(/[.,;:!?)]+$/) || [""];
-    const clean = match.slice(0, match.length - tail[0].length);
-    return '<a href="' + clean + '" target="_blank" rel="noreferrer">' + clean + "</a>" + tail[0];
-  });
-  return <p dangerouslySetInnerHTML={{ __html: escaped.replace(/\n/g, "<br />") }} />;
+  const parts = String(text || "").split(/(https?:\/\/[^\s<>"']+)/g);
+  return (
+    <p className="hint-copy">
+      {parts.map((part, index) => {
+        if (index % 2 === 0) return part;
+        const href = part.replace(/[.,;:!?)]+$/, "");
+        return <span key={index}><a href={href} target="_blank" rel="noreferrer">{href}</a>{part.slice(href.length)}</span>;
+      })}
+    </p>
+  );
 }
 
 const TABS = [
@@ -27,42 +26,31 @@ const TABS = [
   { id: 3, label: "Разбор" },
 ];
 
-export default function HintModal({ slug, category, onClose }) {
+export default function HintModal({ open, slug, category, onClose, onHint }) {
   const [tab, setTab] = useState(1);
   const [hints, setHints] = useState(null);
   const [solution, setSolution] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const closeRef = useRef(null);
   const module = moduleFor(category);
+  const primer = primers[slug];
+  const topic = examples[slug];
 
-  useEffect(function () {
-    if (closeRef.current) closeRef.current.focus();
-    function onKey(event) {
-      if (event.key === "Escape") onClose();
+  if (!open) return null;
+
+  async function loadHint(level) {
+    setLoading(true);
+    setError("");
+    try {
+      const data = await request("/api/academy/challenges/" + slug + "/hints?level=" + level);
+      setHints(data);
+      onHint();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
     }
-    window.addEventListener("keydown", onKey);
-    return function () {
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [onClose]);
-
-  useEffect(
-    function () {
-      let active = true;
-      request("/api/academy/challenges/" + slug + "/hints?level=2")
-        .then(function (data) {
-          if (active) setHints(data);
-        })
-        .catch(function (err) {
-          if (active) setError(err.message);
-        });
-      return function () {
-        active = false;
-      };
-    },
-    [slug]
-  );
+  }
 
   async function reveal() {
     setLoading(true);
@@ -78,21 +66,13 @@ export default function HintModal({ slug, category, onClose }) {
   }
 
   return (
-    <div className="modal-backdrop" role="presentation" onClick={onClose}>
-      <div
-        className="modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="hint-title"
-        onClick={function (event) { event.stopPropagation(); }}
-      >
+      <Dialog className="modal" label="Подсказки и разбор" onClose={onClose}>
         <div className="modal__head">
           <div>
             <p className="eyebrow">Помощь</p>
             <h2 id="hint-title">Подсказки и разбор</h2>
           </div>
           <button
-            ref={closeRef}
             className="icon-btn"
             type="button"
             onClick={onClose}
@@ -102,16 +82,16 @@ export default function HintModal({ slug, category, onClose }) {
           </button>
         </div>
 
-        <div className="tabs" role="tablist">
+        <div className="tabs" role="group" aria-label="Уровень помощи">
           {TABS.map(function (item) {
             return (
               <button
                 key={item.id}
                 type="button"
-                role="tab"
-                aria-selected={tab === item.id}
+                disabled={loading}
+                aria-pressed={tab === item.id}
                 className={tab === item.id ? "tab is-active" : "tab"}
-                onClick={function () { setTab(item.id); }}
+                onClick={() => { setTab(item.id); setError(""); }}
               >
                 {item.label}
               </button>
@@ -119,35 +99,55 @@ export default function HintModal({ slug, category, onClose }) {
           })}
         </div>
 
-        <div className="modal__body" role="tabpanel">
-          {error ? <p className="alert alert--error">{error}</p> : null}
+        <div className="modal__body">
+          {error ? <p className="alert alert--error" role="alert">{error}</p> : null}
 
-          {tab === 1 ? (
+          {tab < 3 && (
             <div className="stack">
-              <p className="meta-text">Понятие: что за класс уязвимости и как он работает.</p>
-              <WithLinks text={hints ? hints.hint_1 : "Загружаю подсказку…"} />
-              <div className="callout">
-                <strong>Идея:</strong> {module.idea}
+              <div className="lesson-text">
+                <h3>{tab === 1 ? topic?.term || "Разберитесь в условии" : "Пример из магазина"}</h3>
+                <p>{tab === 1 ? topic?.meaning || module.idea : topic?.situation || module.why}</p>
               </div>
+              {hints?.["hint_" + tab] ? (
+                <>
+                  <div className="lesson-text">
+                    <h3>{tab === 1 ? "С чего начать" : "На что обратить внимание"}</h3>
+                    <WithLinks text={hints["hint_" + tab]} />
+                  </div>
+                  <div className="callout">
+                    <strong>{tab === 1 ? "Основное правило" : "Как проверить своё понимание"}</strong>
+                    <p>{tab === 1 ? primer?.[1] || module.check[0] : topic?.question || module.check[1]}</p>
+                    {tab === 2 && topic && (
+                      <details className="guide-answer">
+                        <summary>Объяснить ответ</summary>
+                        <p>{topic.answer ? "Да. " : "Нет. "}{topic.explanation}</p>
+                      </details>
+                    )}
+                  </div>
+                  {tab === 1 ? <button className="btn btn--ghost" onClick={() => setTab(2)}>Ко второй подсказке</button>
+                    : <button className="btn btn--ghost" onClick={onClose}>Вернуться к заданию</button>}
+                </>
+              ) : (
+                <>
+                  <div className="callout">
+                    <strong>{tab === 1 ? "Вопрос для разминки" : "Примените правило к примеру"}</strong>
+                    <p>{tab === 1 ? primer?.[0] || module.check[0] : primer?.[1] || module.idea}</p>
+                  </div>
+                  <p className="meta-text">Подсказка {tab} засчитается только после нажатия кнопки. Полный разбор открывается отдельно.</p>
+                  <button className="btn" type="button" disabled={loading} onClick={() => loadHint(tab)}>
+                    {loading ? "Загрузка…" : "Открыть подсказку " + tab}
+                  </button>
+                </>
+              )}
             </div>
-          ) : null}
-
-          {tab === 2 ? (
-            <div className="stack">
-              <p className="meta-text">Направление: где искать и что проверить.</p>
-              <WithLinks
-                text={hints && hints.hint_2 ? hints.hint_2 : "Сначала откройте первую подсказку."}
-              />
-            </div>
-          ) : null}
+          )}
 
           {tab === 3 ? (
             <div className="stack">
               {!solution ? (
                 <>
                   <p className="muted">
-                    Разбор показывает рабочий payload, уязвимый фрагмент и безопасную реализацию.
-                    Факт просмотра сохраняется в профиле задания.
+                    В разборе есть готовое решение и пример исправления. Просмотр сохранится в прогрессе.
                   </p>
                   <button className="btn btn--danger" type="button" onClick={reveal} disabled={loading}>
                     {loading ? "Открываю…" : "Показать разбор"}
@@ -155,9 +155,9 @@ export default function HintModal({ slug, category, onClose }) {
                 </>
               ) : (
                 <>
-                  <CodeBlock title="Payload" code={solution.solution_payload} />
+                  <CodeBlock title="Пример из задания" code={solution.solution_payload} />
                   <CodeBlock title="Уязвимый код" code={solution.vulnerable_code} />
-                  <CodeBlock title="Как чинить" code={solution.secure_code} />
+                  <CodeBlock title="Исправленный код" code={solution.secure_code} />
                 </>
               )}
 
@@ -170,7 +170,6 @@ export default function HintModal({ slug, category, onClose }) {
             </div>
           ) : null}
         </div>
-      </div>
-    </div>
+      </Dialog>
   );
 }

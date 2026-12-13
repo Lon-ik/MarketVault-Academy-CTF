@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0a0603" />
+    <meta name="theme-color" content="#101113" />
 
     <title>MarketVault Academy — учебный стенд по веб-безопасности</title>
     <meta
@@ -66,6 +66,14 @@
           }
         ]
       }
+    </script>
+    <script>
+      try {
+        const theme = localStorage.getItem("mv_theme");
+        const dark = theme === "dark" || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+        document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      } catch {}
     </script>
   </head>
   <body>

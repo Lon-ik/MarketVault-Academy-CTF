@@ -166,6 +166,13 @@ docker compose exec -T postgres sh -c \
   'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "select count(*) from academy.challenges"' >/dev/null 2>&1 \
   || die "PostgreSQL не инициализировался. Посмотрите: docker compose logs postgres"
 
+# Docker запускает init-скрипты только для нового тома. Старому тому
+# нужна эта же таблица прогресса. Миграция не меняет существующие решения.
+docker compose exec -T postgres sh -c \
+  'psql -X -q -1 -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+  < db/init/13_device_progress.sql \
+  || die "Не удалось подготовить таблицу прогресса. Проверьте журнал PostgreSQL"
+
 # ---------- 7. флаги в базу ----------
 
 step 7/7 "Записываю флаги в базу"

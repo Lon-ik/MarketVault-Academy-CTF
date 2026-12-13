@@ -1,15 +1,14 @@
-FROM node:20-alpine
-
+FROM node:20-alpine AS build
 WORKDIR /app
-
-COPY package.json ./
-RUN npm install
-
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
 COPY . .
-RUN chown -R node:node /app
+ARG VITE_API_BASE_URL=""
+RUN npm run build
 
-USER node
-
+FROM nginx:stable-alpine
+COPY nginx.conf /etc/nginx/nginx.conf
+COPY --from=build /app/dist /srv/store
+USER nginx
 EXPOSE 3000
-
-CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "3000"]
+ENTRYPOINT ["nginx", "-g", "daemon off;"]

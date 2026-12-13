@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useOutletContext } from "react-router-dom";
+import { nextLesson } from "../study";
 import { request } from "../api";
 import Icon from "../components/Icon";
 import Stars from "../components/Stars";
-import { pointsFor } from "../game";
+import { pointsFor, DIFFICULTY_LABELS } from "../game";
 import { serviceMeta, trackProgress } from "../guidance";
 import { TRACKS } from "../learn";
 
 export default function PathPage() {
-  const [challenges, setChallenges] = useState([]);
+  const { openInstructor } = useOutletContext();
+  const [challenges, setChallenges] = useState(null);
   const [error, setError] = useState("");
 
   useEffect(function () {
@@ -25,23 +27,35 @@ export default function PathPage() {
     };
   }, []);
 
+  if (error) return <p className="alert alert--error" role="alert">{error}</p>;
+  if (!challenges) return <div className="loading-screen">Загружаем учебный план…</div>;
+  const next = nextLesson(challenges);
+  const solved = challenges.filter(item => item.is_solved).length;
+  const completed = challenges.length > 0 && solved === challenges.length;
+
   return (
     <div className="page">
-      <header className="page-head">
-        <div className="page-head__text">
-          <p className="eyebrow">Учебный план</p>
-          <h1>Маршрут по стенду</h1>
-          <p className="page-sub">
-            Задания собраны в пять треков. Внутри трека порядок не случайный: каждый шаг опирается
-            на приёмы из предыдущего. Если задача не поддаётся, есть смысл вернуться на шаг назад,
-            а не открывать разбор сразу.
-          </p>
+      <header className="hero">
+        <div className="hero__text">
+          <p className="eyebrow">MarketVault Academy</p>
+          <h1>Учебный план</h1>
+          <p>{next ? "Следующий шаг · " + next.title : completed ? "Все треки пройдены" : "Заданий пока нет"}</p>
+          <div className="actions study-actions">
+            {next && <Link className="btn" to={"/challenge/" + next.slug}>
+              {solved ? "Продолжить" : "Начать обучение"} <Icon name="arrow" />
+            </Link>}
+            <button type="button" className="btn btn--ghost" onClick={openInstructor}><Icon name="academy" /> Инструктор</button>
+          </div>
+        </div>
+        <div className="path-summary">
+          <strong>{solved} из {challenges.length}</strong>
+          <span>заданий решено</span>
+          <progress value={solved} max={challenges.length || 1} aria-label="Решено заданий" />
+          <small>Прогресс привязан к этому браузеру и сохраняется при смене аккаунта.</small>
         </div>
       </header>
 
-      {error ? <p className="alert alert--error">{error}</p> : null}
-
-      {TRACKS.map(function (track) {
+      {TRACKS.map(function (track, trackIndex) {
         const info = trackProgress(track, challenges);
         const percent = info.total ? (info.solved / info.total) * 100 : 0;
         const items = track.slugs
@@ -54,9 +68,9 @@ export default function PathPage() {
         return (
           <section className="path-track" id={track.id} key={track.id}>
             <header className="path-track__head">
-              <Icon name={info.solved === info.total && info.total > 0 ? "check" : "target"} size={19} />
+              <span className="section__mark">0{trackIndex + 1}</span>
               <h2>{track.title}</h2>
-              <span className="chip chip--brand">{track.level}</span>
+              <span className="chip chip--brand">{DIFFICULTY_LABELS[track.level]}</span>
               <span className="chip">{xp} XP</span>
               <span className="panel__meta" style={{ marginLeft: "auto", color: "var(--muted)", fontSize: 12.5 }}>
                 {info.solved} из {info.total}
@@ -78,7 +92,7 @@ export default function PathPage() {
                 const meta = serviceMeta(item.service);
                 return (
                   <li key={item.slug}>
-                    <Link className={item.is_solved ? "path-step is-solved" : "path-step"} to={"/challenge/" + item.slug}>
+                    <Link className={item.is_solved ? "path-step is-solved" : item === next ? "path-step is-current" : "path-step"} to={"/challenge/" + item.slug}>
                       <span className="path-step__num">
                         {item.is_solved ? <Icon name="check" size={14} /> : index + 1}
                       </span>
@@ -86,6 +100,7 @@ export default function PathPage() {
                         <span className="path-step__title">{item.title}</span>
                         <span className="path-step__meta">
                           {meta.short} · {item.category} · {pointsFor(item)} XP
+                          {item === next && " · следующий шаг"}
                           {item.hints_used ? " · подсказки: " + item.hints_used : ""}
                         </span>
                       </span>
@@ -98,7 +113,7 @@ export default function PathPage() {
               {!items.length ? (
                 <li className="path-step">
                   <span className="path-step__body">
-                    <span className="path-step__meta">Список заданий загружается…</span>
+                    <span className="path-step__meta">В этом треке пока нет заданий.</span>
                   </span>
                 </li>
               ) : null}

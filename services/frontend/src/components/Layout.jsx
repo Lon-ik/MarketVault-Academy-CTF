@@ -1,285 +1,226 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { request } from "../api";
 import { useAuth } from "../auth";
 import { countItems, loadCart, onCartChange } from "../cart";
-import { rankFor, scoreFor } from "../game";
-import { toggleTheme } from "../theme";
+import { scoreFor } from "../game";
+import Brand, { ThemeButton } from "./Brand";
 import ChallengesDrawer from "./ChallengesDrawer";
+import Dialog from "./Dialog";
 import Icon from "./Icon";
 import Instructor from "./Instructor";
 
-const NAV = [
-  {
-    label: "Магазин",
-    items: [
-      { to: "/", label: "Витрина", icon: "box", end: true },
-      { to: "/search", label: "Поиск", icon: "search" },
-      { to: "/checkout", label: "Корзина и оплата", icon: "cart", badge: true },
-      { to: "/support", label: "Поддержка", icon: "support" },
-    ],
-  },
-  {
-    label: "Аккаунт",
-    items: [
-      { to: "/profile", label: "Профиль и кошелёк", icon: "profile" },
-    ],
-  },
+const links = [
+  { to: "/challenges", label: "Задания", icon: "flag" },
+  { to: "/path", label: "Учебный план", icon: "path" },
+  { to: "/search", label: "Поиск заданий", icon: "search" },
+  { to: "/support", label: "Поддержка", icon: "support" },
 ];
 
-const TOP_NAV = [
-  { to: "/", label: "Витрина", end: true },
-  { to: "/search", label: "Поиск" },
-  { to: "/support", label: "Поддержка" },
-  { to: "/checkout", label: "Корзина" },
-];
+function CatalogSearch() {
+  const { pathname } = useLocation();
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const term = pathname === "/" ? params.get("q") || "" : "";
+  const [value, setValue] = useState(term);
+
+  useEffect(() => setValue(term), [term, pathname]);
+
+  function update(text) {
+    setValue(text);
+    if (pathname !== "/") return;
+    const next = new URLSearchParams(params);
+    if (text) next.set("q", text);
+    else next.delete("q");
+    setParams(next, { replace: true });
+  }
+
+  function submit(event) {
+    event.preventDefault();
+    if (pathname === "/") {
+      document.getElementById("catalog")?.scrollIntoView();
+    } else {
+      navigate({ pathname: "/", search: value ? "?" + new URLSearchParams({ q: value }) : "", hash: "#catalog" });
+    }
+  }
+
+  return (
+    <form className="catalog-search input-icon" role="search" onSubmit={submit}>
+      <Icon name="search" size={21} />
+      <input type="search" aria-label="Поиск по каталогу" placeholder="Искать товары и магазины"
+        value={value} onChange={event => update(event.target.value)} />
+    </form>
+  );
+}
+
+function useProgress() {
+  const [hud, setHud] = useState(null);
+  useEffect(() => {
+    let current = 0;
+    async function refresh() {
+      const version = ++current;
+      try {
+        const { challenges } = await request("/api/academy/challenges");
+        if (version === current) {
+          setHud({ challenges, total: challenges.length, solved: challenges.filter(item => item.is_solved).length, score: scoreFor(challenges) });
+        }
+      } catch {
+        if (version === current) setHud(previous => previous ?? { error: true, challenges: [] });
+      }
+    }
+    refresh();
+    window.addEventListener("mv:progress-changed", refresh);
+    return () => {
+      current++;
+      window.removeEventListener("mv:progress-changed", refresh);
+    };
+  }, []);
+  return hud;
+}
 
 export default function Layout() {
   const { user, logout } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [hud, setHud] = useState(null);
-  const [cartCount, setCartCount] = useState(0);
-  const [theme, setTheme] = useState(function () {
-    return document.documentElement.dataset.theme || "light";
+  const { pathname, search, hash } = useLocation();
+  const [panel, setPanel] = useState(null);
+  const [cart, setCart] = useState(null);
+  const cartCount = countItems(cart);
+  const hud = useProgress();
+  const studying = /^\/(challenges|challenge|path|track|search)(\/|$)/.test(pathname);
+  const favoritesKey = "mv_favorites:" + user.username;
+  const [favorites, setFavorites] = useState(() => {
+    try {
+      const list = JSON.parse(localStorage.getItem(favoritesKey));
+      return Array.isArray(list) ? list : [];
+    } catch { return []; }
   });
 
-  useEffect(
-    function () {
-      setMenuOpen(false);
-    },
-    [location.pathname]
-  );
+  function toggleFavorite(id) {
+    const next = favorites.includes(id) ? favorites.filter(item => item !== id) : [...favorites, id];
+    setFavorites(next);
+    try { localStorage.setItem(favoritesKey, JSON.stringify(next)); } catch { /* Session only */ }
+  }
 
-  useEffect(
-    function () {
-      let active = true;
-      function load() {
-        Promise.all([request("/api/academy/challenges"), request("/api/academy/progress")])
-          .then(function (data) {
-            if (!active) return;
-            setHud({
-              challenges: data[0].challenges,
-              score: scoreFor(data[0].challenges),
-              solved: data[1].solved,
-              total: data[1].total,
-              rank: rankFor(data[1].solved),
-            });
-          })
-          .catch(function () {});
-      }
-      load();
-      const handler = function () { load(); };
-      window.addEventListener("mv:progress-changed", handler);
-      return function () {
-        active = false;
-        window.removeEventListener("mv:progress-changed", handler);
-      };
-    },
-    []
-  );
-
-  useEffect(function () {
-    let active = true;
-    function refresh() {
-      loadCart()
-        .then(function (cart) {
-          if (active) setCartCount(countItems(cart));
-        })
-        .catch(function () {});
+  useEffect(() => {
+    let version = 0;
+    async function refresh() {
+      const current = ++version;
+      try {
+        const cart = await loadCart();
+        if (current === version) setCart(cart);
+      } catch { /* Keep the last known count. */ }
     }
     refresh();
     const unsubscribe = onCartChange(refresh);
-    return function () {
-      active = false;
+    return () => {
+      version++;
       unsubscribe();
     };
   }, []);
 
-  function handleLogout() {
-    logout();
-    navigate("/login");
-  }
+  useEffect(() => {
+    setPanel(null);
+  }, [pathname, search, hash]);
 
-  const initials = String((user && user.username) || "mv").slice(0, 2).toUpperCase();
-  const percent = hud && hud.total ? (hud.solved / hud.total) * 100 : 0;
+  useEffect(() => {
+    if (!hash) window.scrollTo(0, 0);
+  }, [pathname, hash]);
+
+  function close() { setPanel(null); }
+
+  const progress = (
+    <button className="academy-name" type="button" onClick={() => setPanel("progress")} aria-label="Прогресс и задания">
+      <Icon name="academy" size={19} /> MarketVault Academy {hud?.score != null && <b>{hud.score} XP</b>}
+    </button>
+  );
+  const navigation = (compact = false) => (
+    <>
+      {links.filter(item => !compact || !["/path", "/search"].includes(item.to)).map(item => (
+        <NavLink key={item.to} to={item.to} onClick={close}>
+          <Icon name={item.icon} size={19} /> {item.label}
+        </NavLink>
+      ))}
+      <button type="button" onClick={() => setPanel("instructor")}>
+        <Icon name="book" size={19} /> Инструктор
+      </button>
+    </>
+  );
 
   return (
-    <div className={menuOpen ? "shell shell--menu" : "shell"}>
-      <header className="topbar">
-        <div className="topbar__inner">
-          <button
-            className="topbar__burger"
-            type="button"
-            aria-label="Меню"
-            aria-expanded={menuOpen}
-            onClick={function () { setMenuOpen(!menuOpen); }}
-          >
-            <Icon name="menu" size={18} />
+    <div className="shell">
+      <div className="utility">
+        <div className="wrap">
+          {progress}
+          <nav aria-label="Обучение и поддержка">{navigation(studying)}</nav>
+          <ThemeButton />
+        </div>
+      </div>
+      <header className={studying ? "topbar topbar--study" : "topbar"}>
+        <div className="topbar__inner wrap">
+          <button type="button" className="burger icon-btn" aria-label="Меню" aria-expanded={panel === "menu"}
+            onClick={() => setPanel("menu")}>
+            <Icon name="menu" size={23} />
           </button>
-
-          <NavLink className="brand" to="/">
-            <img className="brand__mark" src="/mark.png" alt="MarketVault Academy" width="30" height="30" />
-            <span className="brand__text">
-              <strong>MarketVault</strong>
-              <small>Store</small>
-            </span>
-          </NavLink>
-
-          <nav className="topbar__nav" aria-label="Основная навигация">
-            {TOP_NAV.map(function (item) {
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  className={function (state) {
-                    return state.isActive ? "topnav-link is-active" : "topnav-link";
-                  }}
-                >
-                  {item.label}
-                </NavLink>
-              );
-            })}
+          <Brand />
+          <Link className="catalog-link btn" to="/#catalog">
+            <Icon name="dashboard" size={18} /> Каталог
+          </Link>
+          {studying ? (
+            <nav className="study-nav" aria-label="Учебные разделы">
+              <NavLink to="/path" aria-label="Учебный план"><Icon name="path" /><span>Учебный план</span></NavLink>
+              <NavLink to="/search" aria-label="Поиск заданий"><Icon name="search" /><span>Поиск заданий</span></NavLink>
+              <button type="button" onClick={() => setPanel("progress")} aria-label="Мой прогресс">
+                <Icon name="academy" /><span>Мой прогресс</span>
+                {hud?.total > 0 && <b>{hud.solved}/{hud.total}</b>}
+              </button>
+            </nav>
+          ) : <CatalogSearch />}
+          <nav className="account-nav" aria-label="Магазин">
+            <Link to="/?saved=1" aria-label={"Избранное, " + favorites.length}>
+              <Icon name="heart" size={22} />
+              <span>Избранное</span>
+            </Link>
+            <NavLink to="/checkout" aria-label={"Корзина, " + cartCount}>
+              <Icon name="cart" size={22} />
+              {cartCount > 0 && <b className="badge">{cartCount > 99 ? "99+" : cartCount}</b>}
+              <span>Корзина</span>
+            </NavLink>
+            <NavLink to="/profile" aria-label="Профиль и кошелёк" title={user.username}>
+              <Icon name="profile" size={22} /><span>Профиль</span>
+            </NavLink>
           </nav>
-
-          <div className="topbar__right">
-            <button
-              className="topbar-icon"
-              type="button"
-              onClick={function () { setTheme(toggleTheme(theme)); }}
-              aria-label={theme === "dark" ? "Включить светлую тему" : "Включить тёмную тему"}
-              title={theme === "dark" ? "Светлая тема" : "Тёмная тема"}
-            >
-              <Icon name={theme === "dark" ? "sun" : "moon"} size={18} />
-            </button>
-
-            <button
-              className="topbar-icon"
-              type="button"
-              onClick={function () { setDrawerOpen(true); }}
-              aria-label="Прогресс и задания"
-              title={"Прогресс: " + (hud ? hud.solved + " из " + hud.total : "—")}
-            >
-              <Icon name="scoreboard" size={18} />
-              {hud && hud.solved ? <span className="topbar-icon__badge">{hud.solved}</span> : null}
-            </button>
-
-            <NavLink className="topbar-icon" to="/checkout" aria-label="Корзина" title="Корзина и оплата">
-              <Icon name="cart" size={18} />
-              {cartCount ? <span className="topbar-icon__badge">{cartCount}</span> : null}
-            </NavLink>
-
-            {hud ? (
-              <span className="xp-chip" title="Очки за решённые задания">
-                <strong>{hud.score}</strong>
-                <span>XP</span>
-              </span>
-            ) : null}
-            {hud ? <span className="rank-chip">{hud.rank.name}</span> : null}
-
-            <NavLink className="user-chip" to="/profile">
-              <span className="user-chip__avatar">{initials}</span>
-              <span>
-                {user && user.username}
-                <br />
-                <small>{user && user.role}</small>
-              </span>
-            </NavLink>
-          </div>
         </div>
       </header>
 
-      <div className="shell__body">
-        {menuOpen ? (
-          <button
-            className="sidebar-backdrop"
-            type="button"
-            aria-label="Закрыть меню"
-            onClick={function () { setMenuOpen(false); }}
-          />
-        ) : null}
+      <main className="main wrap">
+        <Outlet key={pathname} context={{ favorites, toggleFavorite, cart, openInstructor: () => setPanel("instructor") }} />
+      </main>
 
-        <aside className="sidebar">
-          {NAV.map(function (group) {
-            return (
-              <div className="sidebar__group" key={group.label}>
-                <p className="sidebar__label">{group.label}</p>
-                {group.items.map(function (item) {
-                  return (
-                    <NavLink
-                      key={item.to}
-                      to={item.to}
-                      end={item.end}
-                      className={function (state) {
-                        return state.isActive ? "side-link is-active" : "side-link";
-                      }}
-                    >
-                      <Icon name={item.icon} className="side-link__icon" />
-                      <span>{item.label}</span>
-                      {item.badge && cartCount ? (
-                        <span className="side-link__count">{cartCount}</span>
-                      ) : null}
-                    </NavLink>
-                  );
-                })}
-              </div>
-            );
-          })}
-
-          <div className="sidebar__group">
-            <p className="sidebar__label">Обучение</p>
-            <button className="side-link" type="button" onClick={function () { setDrawerOpen(true); }}>
-              <Icon name="scoreboard" className="side-link__icon" />
-              <span>Задания и прогресс</span>
-              {hud ? <span className="side-link__count">{hud.solved}/{hud.total}</span> : null}
-            </button>
-          </div>
-
-          {hud ? (
-            <div className="sidebar__agent">
-              <div className="agent-card__row">
-                <span>Прогресс</span>
-                <span>{hud.total ? Math.round(percent) : 0}%</span>
-              </div>
-              <div className="progress progress--sm" style={{ marginTop: 8 }}>
-                <div className="progress__fill" style={{ width: percent + "%" }} />
-              </div>
-              <div className="agent-card__meta">
-                <span>{hud.solved} из {hud.total}</span>
-                <span>{hud.rank.next ? "до " + hud.rank.next + ": " + hud.rank.toNext : "максимум"}</span>
-              </div>
-            </div>
-          ) : null}
-
-          <button className="side-link" type="button" onClick={handleLogout} style={{ marginTop: 16, width: "100%" }}>
-            <Icon name="logout" className="side-link__icon" />
-            <span>Выйти</span>
-          </button>
-        </aside>
-
-        <main className="main">
-          <Outlet />
-        </main>
-      </div>
-
-      <ChallengesDrawer
-        open={drawerOpen}
-        onClose={function () { setDrawerOpen(false); }}
-        challenges={hud ? hud.challenges : []}
-        progress={hud}
-      />
-
-      <Instructor challenges={hud ? hud.challenges : []} />
+      {panel === "menu" && (
+        <Dialog label="Меню" className="drawer drawer--menu" onClose={close}>
+          <header className="drawer__head">
+            <h2>Меню</h2>
+            <ThemeButton />
+            <button type="button" aria-label="Закрыть" className="icon-btn" onClick={close}><Icon name="close" size={20} /></button>
+          </header>
+          <nav className="menu-nav" aria-label="Разделы">
+            <Link to="/#catalog" onClick={close}><Icon name="dashboard" size={19} />Каталог</Link>
+            <Link to="/?saved=1" onClick={close}><Icon name="heart" size={19} />Избранное</Link>
+            <Link to="/checkout" onClick={close}><Icon name="cart" size={19} />Корзина и оплата</Link>
+            <Link to="/profile" onClick={close}><Icon name="profile" size={19} />Профиль и кошелёк</Link>
+            {progress}
+            {navigation()}
+            <button type="button" onClick={logout}><Icon name="logout" size={19} />Выйти</button>
+          </nav>
+        </Dialog>
+      )}
+      {panel === "progress" && <ChallengesDrawer onClose={close} challenges={hud?.challenges || []} progress={hud} />}
+      {panel === "instructor" && <Instructor onClose={close} failed={hud?.error} challenges={hud?.challenges} />}
 
       <footer className="site-footer">
-        <span>MarketVault Store</span>
-        <span>·</span>
-        <span>учебный стенд с намеренными уязвимостями</span>
-        <span>·</span>
-        <span>не подключайте реальные данные</span>
+        <div className="wrap">
+          <span><Icon name="shield" /> Учебный магазин. Используйте только тестовые данные.</span>
+          <Link to="/support">Поддержка</Link>
+        </div>
       </footer>
     </div>
   );

@@ -1,4 +1,4 @@
-import { TRACKS } from "./learn";
+import { TRACKS } from "./learn.js";
 
 export const DIFFICULTY_POINTS = {
   easy: 100,
@@ -7,9 +7,9 @@ export const DIFFICULTY_POINTS = {
 };
 
 export const DIFFICULTY_LABELS = {
-  easy: "easy",
-  medium: "medium",
-  hard: "hard",
+  easy: "Базовая",
+  medium: "Средняя",
+  hard: "Высокая",
 };
 
 export function pointsFor(challenge) {
@@ -28,36 +28,10 @@ export function maxScoreFor(challenges) {
   }, 0);
 }
 
-const RANKS = [
-  { min: 0, name: "Rookie" },
-  { min: 5, name: "Scout" },
-  { min: 11, name: "Hunter" },
-  { min: 18, name: "Specialist" },
-  { min: 25, name: "Elite" },
-  { min: 32, name: "Legend" },
-];
-
-export function rankFor(solved) {
-  const count = Number(solved || 0);
-  let current = RANKS[0];
-  let next = RANKS[1] || null;
-  for (let index = 0; index < RANKS.length; index += 1) {
-    if (count >= RANKS[index].min) {
-      current = RANKS[index];
-      next = RANKS[index + 1] || null;
-    }
-  }
-  const ceiling = next ? next.min : RANKS[RANKS.length - 1].min;
-  const span = Math.max(1, ceiling - current.min);
-  const progress = next
-    ? Math.min(100, Math.max(0, ((count - current.min) / span) * 100))
-    : 100;
-  return {
-    name: current.name,
-    next: next ? next.name : null,
-    toNext: next ? Math.max(0, next.min - count) : 0,
-    progress,
-  };
+export function completedTracks(challenges) {
+  return TRACKS.filter(track => track.slugs.every(slug =>
+    challenges.some(item => item.slug === slug && item.is_solved)
+  )).length;
 }
 
 function trackState(track, challenges) {

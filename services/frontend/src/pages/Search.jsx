@@ -49,7 +49,7 @@ export default function SearchPage() {
           <p className="eyebrow">Поиск</p>
           <h1>Поиск по заданиям</h1>
           <p className="page-sub">
-            Ищите по названию, описанию, сервису и категории. Например: SQL, SSRF, legacy, XSS.
+            Ищите по названию, описанию, сервису и категории. Например, введите SQL или XSS.
           </p>
         </div>
       </header>
@@ -57,7 +57,7 @@ export default function SearchPage() {
       <section className="panel">
         <div className="panel__body">
           <form className="actions" onSubmit={submit} style={{ marginBottom: 14 }}>
-            <label className="field" style={{ flex: 1, minWidth: 220 }}>
+            <label className="field field--grow">
               <span className="visually-hidden">Поисковый запрос</span>
               <input
                 value={value}
@@ -81,19 +81,16 @@ export default function SearchPage() {
                 : "Введите запрос, чтобы отфильтровать задания.",
             }}
           />
-          <p className="meta-text" style={{ marginTop: 4 }}>
-            {query ? "Найдено: " + results.length : "Запрос не задан"}
-          </p>
         </div>
       </section>
 
       {error ? <p className="alert alert--error">{error}</p> : null}
 
-      {query ? (
+      {query && !error ? (
         <section className="panel">
           <div className="panel__head">
             <h2>Задания</h2>
-            <span className="panel__meta">{results.length} совпадений</span>
+            <span className="panel__meta">Найдено · {results.length}</span>
           </div>
           <div className="panel__body">
             {results.length ? (
