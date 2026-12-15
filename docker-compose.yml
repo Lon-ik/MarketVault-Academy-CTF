@@ -186,6 +186,8 @@ services:
       DATABASE_URL: "postgresql://${POSTGRES_USER:-marketvault}:${POSTGRES_PASSWORD:-marketvault}@postgres:5432/${POSTGRES_DB:-marketvault}"
       JWT_SECRET: "${JWT_SECRET:-weak-jwt-secret}"
       SESSION_SECRET: "${SESSION_SECRET:-weak-session-secret}"
+      ACADEMY_PROGRESS_SECRET: "${ACADEMY_PROGRESS_SECRET:-}"
+      ACADEMY_PROGRESS_ALLOW_INSECURE_LOOPBACK: "${ACADEMY_PROGRESS_ALLOW_INSECURE_LOOPBACK:-0}"
       CORS_ORIGINS: "${CORS_ORIGINS:-http://localhost:3000}"
       SUPPORT_LLM_URL: "${SUPPORT_LLM_URL:-}"
       SUPPORT_LLM_MODEL: "${SUPPORT_LLM_MODEL:-}"

@@ -16,8 +16,29 @@ function emitFlags(payload) {
   }
 }
 
-export async function request(path, options = {}) {
+const PROGRESS_UPDATE = /^\/api\/academy\/challenges\/[^/?]+\/(?:hints|reveal|solve)(?:\?|$)/;
+let academyQueue = Promise.resolve();
+
+export function request(path, options = {}) {
+  if (!PROGRESS_UPDATE.test(path)) return performRequest(path, options);
+  // Capture the active token at call time so queued requests never inherit a later login.
   const token = localStorage.getItem("mv_token");
+  const task = () => {
+    if (token !== localStorage.getItem("mv_token")) {
+      throw new Error("Сессия изменилась. Повторите действие.");
+    }
+    return performRequest(path, options, token);
+  };
+  const queued = academyQueue.then(() => {
+    const locks = globalThis.navigator?.locks;
+    return typeof locks?.request === "function" ? locks.request("mv-academy-progress-v1", task) : task();
+  });
+  academyQueue = queued.catch(() => {});
+  return queued;
+}
+
+async function performRequest(path, options = {}, tokenAtCall = undefined) {
+  const token = tokenAtCall === undefined ? localStorage.getItem("mv_token") : tokenAtCall;
   const headers = { ...(options.headers || {}) };
   if (options.body && !headers["Content-Type"]) {
     headers["Content-Type"] = "application/json";
