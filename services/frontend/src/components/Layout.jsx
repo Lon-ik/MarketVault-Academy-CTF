@@ -9,6 +9,7 @@ import ChallengesDrawer from "./ChallengesDrawer";
 import Dialog from "./Dialog";
 import Icon from "./Icon";
 import Instructor from "./Instructor";
+import "../styles/storefront.css";
 
 const links = [
   { to: "/challenges", label: "Задания", icon: "flag" },
@@ -17,7 +18,7 @@ const links = [
   { to: "/support", label: "Поддержка", icon: "support" },
 ];
 
-function CatalogSearch() {
+function CatalogSearch({ storefront = false }) {
   const { pathname } = useLocation();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -45,10 +46,16 @@ function CatalogSearch() {
   }
 
   return (
-    <form className="catalog-search input-icon" role="search" onSubmit={submit}>
-      <Icon name="search" size={21} />
-      <input type="search" aria-label="Поиск по каталогу" placeholder="Искать товары и магазины"
+    <form className={storefront ? "sf-search" : "catalog-search input-icon"} role="search" onSubmit={submit}>
+      {!storefront && <Icon name="search" size={21} />}
+      <input type="search" aria-label="Поиск по каталогу"
+        placeholder={storefront ? "Поиск в каталоге" : "Искать товары и магазины"}
         value={value} onChange={event => update(event.target.value)} />
+      {storefront && (
+        <button type="submit" className="icon-btn" aria-label="Показать результаты поиска">
+          <Icon name="search" size={19} />
+        </button>
+      )}
     </form>
   );
 }
@@ -85,6 +92,7 @@ export default function Layout() {
   const [cart, setCart] = useState(null);
   const cartCount = countItems(cart);
   const hud = useProgress();
+  const storefront = pathname === "/";
   const studying = /^\/(challenges|challenge|path|track|search)(\/|$)/.test(pathname);
   const favoritesKey = "mv_favorites:" + user.username;
   const [favorites, setFavorites] = useState(() => {
@@ -145,8 +153,40 @@ export default function Layout() {
     </>
   );
 
+  const storefrontHeader = storefront ? (
+    <header className="sf-mast">
+      <Link to="/" className="sf-brand" aria-label="MarketVault Academy, на главную">
+        <img src="/mark.png" alt="" width="42" height="42" />
+        <span>MarketVault<small>Academy</small></span>
+      </Link>
+      <CatalogSearch storefront />
+      <nav className="sf-utility" aria-label="Магазин">
+        <NavLink className="sf-pill sf-study" to="/challenges">
+          <Icon name="book" size={17} /> Практикум
+        </NavLink>
+        <Link className="sf-pill sf-secondary" to="/?saved=1" aria-label={"Избранное, " + favorites.length}>
+          <Icon name="heart" size={18} />
+        </Link>
+        <NavLink className="sf-pill sf-secondary" to="/profile" aria-label="Профиль и кошелёк" title={user.username}>
+          <Icon name="profile" size={18} />
+        </NavLink>
+        <ThemeButton />
+        <NavLink className="sf-pill sf-cart" to="/checkout" aria-label={"Корзина, " + cartCount}>
+          <Icon name="cart" size={18} />
+          <span className="sf-cart-label">Корзина</span>
+          <b className="sf-cart-count" aria-hidden="true">{cartCount > 99 ? "99+" : cartCount}</b>
+        </NavLink>
+        <button className="sf-pill sf-menu" type="button" aria-label="Меню" aria-expanded={panel === "menu"}
+          onClick={() => setPanel("menu")}>
+          <Icon name="menu" size={19} />
+        </button>
+      </nav>
+    </header>
+  ) : null;
+
   return (
-    <div className="shell">
+    <div className={storefront ? "shell sf-layout" : "shell"}>
+      {!storefront && <>
       <div className="utility">
         <div className="wrap">
           {progress}
@@ -190,16 +230,17 @@ export default function Layout() {
           </nav>
         </div>
       </header>
+      </>}
 
-      <main className="main wrap">
-        <Outlet key={pathname} context={{ favorites, toggleFavorite, cart, openInstructor: () => setPanel("instructor") }} />
+      <main className={storefront ? "main wrap sf-main" : "main wrap"}>
+        <Outlet key={pathname} context={{ favorites, toggleFavorite, cart, storefrontHeader, openInstructor: () => setPanel("instructor") }} />
       </main>
 
       {panel === "menu" && (
         <Dialog label="Меню" className="drawer drawer--menu" onClose={close}>
           <header className="drawer__head">
             <h2>Меню</h2>
-            <ThemeButton />
+            {!storefront && <ThemeButton />}
             <button type="button" aria-label="Закрыть" className="icon-btn" onClick={close}><Icon name="close" size={20} /></button>
           </header>
           <nav className="menu-nav" aria-label="Разделы">

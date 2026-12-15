@@ -19,11 +19,23 @@ function storedView() {
   return "showcase";
 }
 
+function StorefrontFrame({ header, showBanner = false }) {
+  return (
+    <div className={showBanner ? "sf-frame" : "sf-frame sf-frame--compact"}>
+      <div className="sf-stage">
+        {header}
+        {showBanner && <Showcase />}
+      </div>
+    </div>
+  );
+}
+
 export default function ShopPage() {
-  const { favorites } = useOutletContext();
+  const { favorites, storefrontHeader } = useOutletContext();
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const [view, setView] = useState(storedView);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [catalog, setCatalog] = useState(null);
   const [shops, setShops] = useState([]);
   const [error, setError] = useState("");
@@ -34,6 +46,7 @@ export default function ShopPage() {
   const sort = params.get("sort") || "";
   const saved = params.has("saved");
   const inStock = params.has("stock");
+  const activeFilters = [category, shop, sort, inStock].filter(Boolean).length;
 
   useEffect(() => {
     let active = true;
@@ -65,14 +78,18 @@ export default function ShopPage() {
     try { localStorage.setItem("mv_catalog_view", next); } catch { /* Session only */ }
   }
 
-  if (error) return (
-    <div className="empty stack">
-      <h1>Не удалось загрузить каталог</h1>
-      <p role="alert">{error}</p>
-      <button type="button" className="btn" onClick={() => setAttempt(attempt + 1)}>Повторить</button>
+  if (error || !catalog) return (
+    <div className="sf-page">
+      <StorefrontFrame header={storefrontHeader} />
+      {error ? (
+        <div className="empty stack">
+          <h1>Не удалось загрузить каталог</h1>
+          <p role="alert">{error}</p>
+          <button type="button" className="btn" onClick={() => setAttempt(attempt + 1)}>Повторить</button>
+        </div>
+      ) : <div className="loading-screen" role="status">Загружаем каталог…</div>}
     </div>
   );
-  if (!catalog) return <div className="loading-screen" role="status">Загружаем каталог…</div>;
 
   const { products, categories } = catalog;
   const sellers = shops.length ? shops : Array.from(new Map(
@@ -94,21 +111,26 @@ export default function ShopPage() {
   if (sort === "name") filtered.sort((a, b) => a.title.localeCompare(b.title, "ru"));
 
   const showBanner = view === "showcase" && !saved && !category && !query && !shop && !inStock && !sort;
-  const title = saved ? "Избранное" : query ? "Результаты поиска" : category || "Каталог товаров";
+  const title = saved ? "Избранное" : query ? "Результаты поиска" : category || "Каталог";
+  const Heading = showBanner ? "h2" : "h1";
+  const categoryNav = (
+    <nav className="categories sf-categories" aria-label="Категории товаров">
+      {["", ...categories].map(item => (
+        <button type="button" key={item} aria-pressed={category === item}
+          onClick={() => filter("category", item)}>{item || "Все товары"}</button>
+      ))}
+    </nav>
+  );
 
   return (
-    <div className={"catalog catalog--" + view}>
-      <nav className="categories" aria-label="Категории товаров">
-        {["", ...categories].map(item => (
-          <button type="button" key={item} aria-pressed={category === item}
-            onClick={() => filter("category", item)}>{item || "Все товары"}</button>
-        ))}
-      </nav>
-      {showBanner && <Showcase />}
-      <section id="catalog" className="catalog__body">
+    <div className="sf-page">
+      <StorefrontFrame header={storefrontHeader} showBanner={showBanner} />
+      <div className={"catalog sf-catalog catalog--" + view}>
+      {view === "grid" && categoryNav}
+      <section id="catalog" className="catalog__body" aria-labelledby="sf-catalog-heading">
         <header className="catalog-head">
-          <h1>{title} <span>{filtered.length}</span></h1>
-          <div className="filters-shop">
+          <Heading id="sf-catalog-heading">{title} <span>{filtered.length}</span></Heading>
+          <div id="sf-catalog-filters" className={filtersOpen ? "filters-shop sf-filters-open" : "filters-shop"}>
             <label className="select-box category-select">
               <Icon name="dashboard" />
               <select aria-label="Категория" value={category} onChange={event => filter("category", event.target.value)}>
@@ -142,15 +164,23 @@ export default function ShopPage() {
               </button>
             )}
           </div>
-          <div className="view-switch" role="group" aria-label="Вид каталога">
-            {views.map(item => (
-              <button type="button" className="icon-btn" key={item.id} aria-label={item.name} title={item.name}
-                aria-pressed={view === item.id} onClick={() => changeView(item.id)}>
-                <Icon name={item.icon} size={18} />
-              </button>
-            ))}
+          <div className="sf-view-controls">
+            <button type="button" className="sf-filter-toggle" aria-expanded={filtersOpen}
+              aria-controls="sf-catalog-filters" onClick={() => setFiltersOpen(open => !open)}>
+              Фильтры
+              {activeFilters > 0 && <span className="sf-filter-count" aria-label={"Активных фильтров: " + activeFilters}>{activeFilters}</span>}
+            </button>
+            <div className="view-switch" role="group" aria-label="Вид каталога">
+              {views.map(item => (
+                <button type="button" className="icon-btn" key={item.id} aria-label={item.name} title={item.name}
+                  aria-pressed={view === item.id} onClick={() => changeView(item.id)}>
+                  <Icon name={item.icon} size={18} />
+                </button>
+              ))}
+            </div>
           </div>
         </header>
+        {view !== "grid" && categoryNav}
         {selectedShop && (
           <div className="seller-info">
             <strong>{selectedShop.title}</strong>
@@ -170,6 +200,7 @@ export default function ShopPage() {
           </div>
         )}
       </section>
+      </div>
     </div>
   );
 }
