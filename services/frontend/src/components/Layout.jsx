@@ -4,6 +4,7 @@ import { request } from "../api";
 import { useAuth } from "../auth";
 import { countItems, loadCart, onCartChange } from "../cart";
 import { scoreFor } from "../game";
+import { DEFENSIVE_PROGRESS_EVENT, readDefensiveProgress } from "../defensive-progress.mjs";
 import Brand, { ThemeButton } from "./Brand";
 import ChallengesDrawer from "./ChallengesDrawer";
 import Dialog from "./Dialog";
@@ -85,6 +86,23 @@ function useProgress() {
   return hud;
 }
 
+function useDefensiveProgress() {
+  const [progress, setProgress] = useState(readDefensiveProgress);
+  useEffect(() => {
+    const refresh = () => setProgress(readDefensiveProgress());
+    window.addEventListener(DEFENSIVE_PROGRESS_EVENT, refresh);
+    window.addEventListener("focus", refresh);
+    window.addEventListener("pageshow", refresh);
+    refresh();
+    return () => {
+      window.removeEventListener(DEFENSIVE_PROGRESS_EVENT, refresh);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("pageshow", refresh);
+    };
+  }, []);
+  return progress;
+}
+
 export default function Layout() {
   const { user, logout } = useAuth();
   const { pathname, search, hash } = useLocation();
@@ -92,6 +110,11 @@ export default function Layout() {
   const [cart, setCart] = useState(null);
   const cartCount = countItems(cart);
   const hud = useProgress();
+  const defensiveProgress = useDefensiveProgress();
+  const combinedProgress = hud && !hud.error ? {
+    solved: hud.solved + defensiveProgress.solved,
+    total: hud.total + defensiveProgress.total,
+  } : null;
   const storefront = pathname === "/";
   const studying = /^\/(challenges|challenge|path|track|search)(\/|$)/.test(pathname);
   const favoritesKey = "mv_favorites:" + user.username;
@@ -214,9 +237,15 @@ export default function Layout() {
             <nav className="study-nav" aria-label="Учебные разделы">
               <NavLink to="/path" aria-label="Учебный план"><Icon name="path" /><span>Учебный план</span></NavLink>
               <NavLink to="/search" aria-label="Поиск заданий"><Icon name="search" /><span>Поиск заданий</span></NavLink>
-              <button type="button" onClick={() => setPanel("progress")} aria-label="Мой прогресс">
+              <button type="button" onClick={() => setPanel("progress")} aria-label="Мой прогресс"
+                aria-describedby={combinedProgress ? "study-progress-summary" : undefined}>
                 <Icon name="academy" /><span>Мой прогресс</span>
-                {hud?.total > 0 && <b>{hud.solved}/{hud.total}</b>}
+                {combinedProgress && <>
+                  <b aria-hidden="true">{combinedProgress.solved}/{combinedProgress.total}</b>
+                  <span className="visually-hidden" id="study-progress-summary">
+                    Решено {combinedProgress.solved} из {combinedProgress.total}
+                  </span>
+                </>}
               </button>
             </nav>
           ) : <CatalogSearch />}
@@ -260,7 +289,10 @@ export default function Layout() {
           </nav>
         </Dialog>
       )}
-      {panel === "progress" && <ChallengesDrawer onClose={close} challenges={hud?.challenges || []} progress={hud} />}
+      {panel === "progress" && (
+        <ChallengesDrawer onClose={close} challenges={hud?.challenges || []} progress={hud}
+          defensiveProgress={defensiveProgress} combinedProgress={combinedProgress} />
+      )}
       {panel === "instructor" && <Instructor onClose={close} failed={hud?.error} challenges={hud?.challenges} />}
 
       <footer className="site-footer">

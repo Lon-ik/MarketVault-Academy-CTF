@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { nextLesson } from "../study";
+import { readDefensiveProgress } from "../defensive-progress.mjs";
 import { request } from "../api";
 import Icon from "../components/Icon";
 import Stars from "../components/Stars";
@@ -32,6 +33,9 @@ export default function PathPage() {
   const next = nextLesson(challenges);
   const solved = challenges.filter(item => item.is_solved).length;
   const completed = challenges.length > 0 && solved === challenges.length;
+  const situations = readDefensiveProgress();
+  const courseTotal = challenges.length + situations.total;
+  const courseSolved = solved + situations.solved;
 
   return (
     <div className="page">
@@ -39,18 +43,23 @@ export default function PathPage() {
         <div className="hero__text">
           <p className="eyebrow">MarketVault Academy</p>
           <h1>Учебный план</h1>
+          <p><strong>{courseTotal} заданий с разбором</strong></p>
+          <p className="meta-text">
+            Решено всего: {courseSolved}/{courseTotal} · Задачи по стенду: {solved}/{challenges.length} · Разбор ситуаций: {situations.solved}/{situations.total}.
+          </p>
           <p>{next ? "Следующий шаг · " + next.title : completed ? "Все треки пройдены" : "Заданий пока нет"}</p>
           <div className="actions study-actions">
             {next && <Link className="btn" to={"/challenge/" + next.slug}>
               {solved ? "Продолжить" : "Начать обучение"} <Icon name="arrow" />
             </Link>}
             <button type="button" className="btn btn--ghost" onClick={openInstructor}><Icon name="academy" /> Инструктор</button>
+            <Link to="/challenges/lessons" reloadDocument className="btn btn--ghost"><Icon name="book" /> Разбор ситуаций</Link>
           </div>
         </div>
         <div className="path-summary">
           <strong>{solved} из {challenges.length}</strong>
-          <span>заданий решено</span>
-          <progress value={solved} max={challenges.length || 1} aria-label="Решено заданий" />
+          <span>задач по стенду решено</span>
+          <progress value={solved} max={challenges.length || 1} aria-label="Решено задач по стенду" />
           <small>Прогресс привязан к этому браузеру и сохраняется при смене аккаунта.</small>
         </div>
       </header>

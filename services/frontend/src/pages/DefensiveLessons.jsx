@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { EXERCISES, LESSONS_PATH, TOPICS, formatLessonMarks, readLessonMarks, topicFor } from "../defensive-lessons.mjs";
+import { EXERCISES, TOPICS, topicFor } from "../defensive-lessons.mjs";
+import { defensiveLessonPageMarks, defensiveLessonUrl, migrateDefensiveProgress, recordDefensiveLesson } from "../defensive-progress.mjs";
 import "../styles/defensive-lessons.css";
 
 const reviewFields = [
@@ -10,11 +11,7 @@ const reviewFields = [
   ["repair", "Исправление"],
   ["verify", "Что должно работать после исправления"],
 ];
-const exerciseUrl = (exercise) => LESSONS_PATH + "?lesson=" + exercise.id;
-
-function savedMarks() {
-  try { return readLessonMarks(document.cookie); } catch { return []; }
-}
+const exerciseUrl = (exercise) => defensiveLessonUrl(exercise.id);
 
 function ReviewGrid({ topic }) {
   return (
@@ -143,7 +140,7 @@ function Exercise({ exercise, done, mark, next, go }) {
 export default function DefensiveLessonsPage() {
   const [params] = useSearchParams();
   const location = useLocation();
-  const [done, setDone] = useState(savedMarks);
+  const [done, setDone] = useState(defensiveLessonPageMarks);
   const heading = useRef(null);
   const moveFocus = useRef(false);
   const target = EXERCISES.find(item => !done.includes(item.id));
@@ -168,14 +165,12 @@ export default function DefensiveLessonsPage() {
     moveFocus.current = true;
   }
 
+  useEffect(() => {
+    setDone(migrateDefensiveProgress());
+  }, []);
+
   function mark(id) {
-    if (done.includes(id)) return;
-    const updated = [...new Set([...savedMarks(), ...done, id])];
-    setDone(updated);
-    if (!localFile) {
-      try { document.cookie = formatLessonMarks(updated, window.location.protocol === "https:"); }
-      catch { /* The exercises still work when cookie storage is disabled. */ }
-    }
+    if (!done.includes(id)) setDone(recordDefensiveLesson(id, done));
   }
 
   return (
@@ -193,9 +188,9 @@ export default function DefensiveLessonsPage() {
           </div>
         </div>
         <aside className="dl-meter" aria-label="Ход самопроверки">
-          <p><strong>{done.length} из {EXERCISES.length}</strong><span>проверок пройдено</span></p>
+          <p><strong>{done.length} из {EXERCISES.length}</strong><span>задач на разбор ситуаций решено</span></p>
           <progress value={done.length} max={EXERCISES.length} aria-label="Пройдено проверок" />
-          <small>{localFile ? "В файле отметки действуют до закрытия страницы." : "Отметки только в этом браузере."} На основной прогресс и XP не влияют.</small>
+          <small>{localFile ? "В файле отметки действуют до закрытия страницы." : "Отметки только в этом браузере."} Учитываются в общем прогрессе, но не в XP стенда.</small>
         </aside>
       </header>
 
@@ -262,4 +257,3 @@ export default function DefensiveLessonsPage() {
     </section>
   );
 }
-

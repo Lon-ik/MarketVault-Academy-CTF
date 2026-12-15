@@ -42,7 +42,7 @@ export default function AuthLayout({ register, children }) {
           <div className="auth__copy">
             <span className="academy-name"><Icon name="academy" size={22} /> MarketVault Academy</span>
             <h2>Практика по<br />веб-безопасности</h2>
-            <p>32 задания в пяти треках на примере магазина электроники.</p>
+            <p>40 заданий с разбором: 32 задачи по стенду и 8 на разбор ситуаций.</p>
           </div>
         </section>
         <section className="auth__card">

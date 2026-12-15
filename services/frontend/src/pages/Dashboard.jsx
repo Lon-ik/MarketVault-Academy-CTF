@@ -14,12 +14,32 @@ import {
 } from "../game";
 import { serviceMeta, trackProgress } from "../guidance";
 import { METHOD, TRACKS } from "../learn";
+import { DEFENSIVE_CARDS, DEFENSIVE_PROGRESS_EVENT, DEFENSIVE_SERVICE, defensiveLessonUrl, readDefensiveProgress } from "../defensive-progress.mjs";
 
 const STATUS = [
   { value: "all", label: "Все" },
   { value: "open", label: "Открытые" },
   { value: "solved", label: "Решённые" },
 ];
+
+function SituationCard({ lesson, solved }) {
+  return (
+    <article className={solved ? "mission-card is-solved" : "mission-card"} data-situation={lesson.id}>
+      <div className="mission-card__top">
+        <span className="chip chip--service">{lesson.label}</span>
+        <span className={solved ? "chip chip--solved" : "chip"} style={{ marginLeft: "auto" }}>
+          {solved && <Icon name="check" size={13} />}
+          {solved ? "Решено" : "Не решено"}
+        </span>
+      </div>
+      <Link className="mission-card__title" to={defensiveLessonUrl(lesson.id)} reloadDocument>{lesson.title}</Link>
+      <p className="mission-card__desc">{lesson.goal}</p>
+      <div className="mission-card__foot">
+        <span>{lesson.level}</span><span className="spacer" /><span>{lesson.time} мин</span>
+      </div>
+    </article>
+  );
+}
 
 export default function DashboardPage() {
   const { openInstructor } = useOutletContext();
@@ -31,6 +51,22 @@ export default function DashboardPage() {
   const [difficulty, setDifficulty] = useState("all");
   const [status, setStatus] = useState("all");
   const [methodOpen, setMethodOpen] = useState(false);
+  const [situations, setSituations] = useState(readDefensiveProgress);
+
+  useEffect(function () {
+    const refresh = () => setSituations(readDefensiveProgress());
+    refresh();
+    window.addEventListener(DEFENSIVE_PROGRESS_EVENT, refresh);
+    window.addEventListener("focus", refresh);
+    window.addEventListener("pageshow", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener(DEFENSIVE_PROGRESS_EVENT, refresh);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("pageshow", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
 
   useEffect(function () {
     let active = true;
@@ -75,6 +111,19 @@ export default function DashboardPage() {
     [challenges, query, service, difficulty, status]
   );
 
+  const visibleSituations = useMemo(function () {
+    if (service !== "all" && service !== DEFENSIVE_SERVICE) return [];
+    const needle = query.trim().toLowerCase();
+    return DEFENSIVE_CARDS.filter(lesson => {
+      const completed = situations.ids.includes(lesson.id);
+      if (difficulty !== "all" && lesson.difficulty !== difficulty) return false;
+      if (status === "solved" && !completed) return false;
+      if (status === "open" && completed) return false;
+      const text = [lesson.title, lesson.label, lesson.level, lesson.goal, "Разбор ситуаций"].join(" ").toLowerCase();
+      return !needle || text.includes(needle);
+    });
+  }, [service, query, difficulty, status, situations]);
+
   const grouped = useMemo(
     function () {
       const map = new Map();
@@ -96,7 +145,9 @@ export default function DashboardPage() {
   const achievements = useMemo(function () { return achievementsFor(challenges); }, [challenges]);
   const unlocked = achievements.filter(function (item) { return item.unlocked; }).length;
   const next = nextLesson(challenges);
-  const percent = total ? (solved / total) * 100 : 0;
+  const courseTotal = total + situations.total;
+  const courseSolved = solved + situations.solved;
+  const coursePercent = courseTotal ? 100 * courseSolved / courseTotal : 0;
   const done = total > 0 && solved === total;
 
   function reset() {
@@ -115,31 +166,36 @@ export default function DashboardPage() {
         <div className="hero__text">
           <p className="hero__eyebrow">Учебный стенд</p>
           <h1>Практика по веб-безопасности</h1>
+          <p><strong>{courseTotal} заданий с разбором</strong></p>
           <p>Выберите трек или продолжите с первого нерешённого задания.</p>
           <div className="actions study-actions">
             <Link to="/path" className="btn"><Icon name="path" /> Учебный план</Link>
             <button type="button" className="btn btn--ghost" onClick={openInstructor}><Icon name="academy" /> Инструктор</button>
             <a href="#exercises" className="btn btn--ghost">Все задания</a>
-            <Link to="/challenges/lessons" className="btn btn--ghost"><Icon name="book" /> Разбор уязвимостей</Link>
+            <Link to="/challenges/lessons" reloadDocument className="btn btn--ghost"><Icon name="book" /> Разбор уязвимостей</Link>
           </div>
         </div>
         <div className="hero__stats">
           <div className="stat">
-            <span>Решено</span>
-            <strong>{solved}/{total}</strong>
+            <span>Решено всего</span>
+            <strong>{courseSolved}/{courseTotal}</strong>
           </div>
           <div className="stat">
-            <span>Очки</span>
+            <span>XP за стенд</span>
             <strong>{score}</strong>
           </div>
           <div className="stat">
-            <span>Треки</span>
+            <span>Треки стенда</span>
             <strong>{completedTracks(challenges)}/{TRACKS.length}</strong>
           </div>
         </div>
         <div className="hero__bar">
-          <div className="progress">
-            <div className="progress__fill" style={{ width: percent + "%" }} />
+          <p className="meta-text" style={{ marginBottom: 8 }}>
+            Задачи по стенду: <strong>{solved}/{total}</strong> · Разбор ситуаций: <strong>{situations.solved}/{situations.total}</strong>
+          </p>
+          <div className="progress" role="progressbar" aria-label="Общий прогресс по заданиям"
+            aria-valuemin={0} aria-valuemax={courseTotal} aria-valuenow={courseSolved}>
+            <div className="progress__fill" style={{ width: coursePercent + "%" }} />
           </div>
         </div>
       </section>
@@ -169,9 +225,9 @@ export default function DashboardPage() {
               </div>
             ) : (
               <div className="stack">
-                <h3>{done ? "Стенд пройден полностью" : "Нет доступных заданий"}</h3>
+                <h3>{done ? "Задачи по стенду пройдены" : "Нет доступных заданий"}</h3>
                 <p className="muted">
-                  Все {total} заданий закрыты. Вернитесь в разбор и проверьте, что сможете
+                  Все {total} основных заданий пройдены. Вернитесь в разбор и проверьте, что сможете
                   объяснить защиту по каждому классу уязвимостей.
                 </p>
                 <Link className="btn btn--ghost" to="/path">
@@ -280,7 +336,7 @@ export default function DashboardPage() {
       <section className="panel" id="exercises">
         <div className="panel__head">
           <h2>Все задания</h2>
-          <span className="panel__meta">{filtered.length} из {challenges.length}</span>
+          <span className="panel__meta">{filtered.length + visibleSituations.length} из {challenges.length + situations.total}</span>
         </div>
 
         <div className="filters">
@@ -294,9 +350,10 @@ export default function DashboardPage() {
             />
           </label>
           <label className="field">
-            <span>Сервис</span>
+            <span>Сервис или формат</span>
             <select value={service} onChange={function (event) { setService(event.target.value); }}>
               <option value="all">Все</option>
+              <option value={DEFENSIVE_SERVICE}>Разбор ситуаций</option>
               {services.map(function (item) {
                 return <option key={item} value={item}>{serviceMeta(item).short}</option>;
               })}
@@ -332,6 +389,23 @@ export default function DashboardPage() {
         </div>
 
         <div className="panel__body">
+          {visibleSituations.length > 0 && (
+            <section className="section" aria-labelledby="scenario-exercises" data-situation-section>
+              <header className="section__head">
+                <span className="section__mark"><Icon name="book" size={17} /></span>
+                <div className="section__title">
+                  <h2 id="scenario-exercises">Разбор ситуаций</h2>
+                  <span>Выберите исправление и выясните, почему другие варианты не подходят.</span>
+                </div>
+                <span className="section__xp">{situations.solved}/{situations.total}</span>
+              </header>
+              <div className="card-grid">
+                {visibleSituations.map(lesson => (
+                  <SituationCard key={lesson.id} lesson={lesson} solved={situations.ids.includes(lesson.id)} />
+                ))}
+              </div>
+            </section>
+          )}
           {grouped.map(function (group) {
             const meta = serviceMeta(group.name);
             const groupSolved = group.items.filter(function (item) { return item.is_solved; }).length;
@@ -368,7 +442,7 @@ export default function DashboardPage() {
             );
           })}
 
-          {!filtered.length ? (
+          {!filtered.length && !visibleSituations.length ? (
             <div className="empty">
               <p>Под эти условия ничего не подходит.</p>
               <button className="btn btn--ghost btn--sm" type="button" onClick={reset} style={{ marginTop: 12 }}>

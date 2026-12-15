@@ -34,7 +34,7 @@ export default function DefenseLesson({ slug }) {
     <section className="defense-lesson panel" aria-labelledby={titleId} data-lesson-slug={slug}>
       <header className="defense-lesson__head">
         <h2 id={titleId}>Защитный разбор</h2>
-        <Link className="btn btn--ghost defense-lesson__theory" to={theory}>
+        <Link className="btn btn--ghost defense-lesson__theory" to={theory} reloadDocument>
           {theoryLesson ? "Теория по теме" : "Раздел теории"}
           <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
