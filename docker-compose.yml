@@ -67,6 +67,7 @@ services:
       context: ./services/auth-service
       network: host
     environment:
+      DEMO_PROFILE_RESET_ENABLED: "${DEMO_PROFILE_RESET_ENABLED:-0}"
       PORT: "8000"
       # Минимальные права: SQL-инъекция в логине не даёт суперпользователя БД.
       DATABASE_URL: "postgresql://auth_service:${AUTH_SERVICE_DB_PASSWORD:-auth-service-pass}@postgres:5432/${POSTGRES_DB:-marketvault}"

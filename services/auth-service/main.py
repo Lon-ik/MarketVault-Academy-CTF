@@ -14,6 +14,7 @@ from fastapi.responses import RedirectResponse
 
 from cache import cache, close_cache, init_cache
 from database import close_pool, execute, fetchrow, get_flag, init_pool
+from demo_profile_reset import start_demo_profile_reset, stop_demo_profile_reset
 from models import (
     ForgotPasswordInput,
     LoginInput,
@@ -136,9 +137,13 @@ async def current_context(authorization: str | None = Header(default=None)):
 async def lifespan(app):
     await init_pool()
     await init_cache()
-    yield
-    await close_cache()
-    await close_pool()
+    reset_task = start_demo_profile_reset(execute)
+    try:
+        yield
+    finally:
+        await stop_demo_profile_reset(reset_task)
+        await close_cache()
+        await close_pool()
 
 
 app = FastAPI(title="MarketVault Auth Service", version="1.1.0", lifespan=lifespan)
