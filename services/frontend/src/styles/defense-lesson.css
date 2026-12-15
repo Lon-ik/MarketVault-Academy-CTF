@@ -1,0 +1,51 @@
+/* This block uses the Academy's existing light and dark theme tokens. */
+.defense-lesson {
+  padding: clamp(14px, 2vw, 23px);
+  border-inline-start: 3px solid var(--brand);
+}
+.defense-lesson__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  row-gap: 8px;
+  margin-bottom: 12px;
+}
+.defense-lesson__head h2 {
+  color: var(--ink);
+  font-size: clamp(18px, 1.7vw, 24px);
+  font-weight: 800;
+  letter-spacing: -.038em;
+}
+.defense-lesson__theory {
+  min-height: 44px;
+  flex: none;
+  padding-inline: 12px;
+}
+.defense-lesson__theory:focus-visible { outline-offset: 3px; }
+.defense-lesson__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+}
+.defense-lesson__field {
+  min-width: 0;
+  padding: 11px 16px 3px 0;
+}
+.defense-lesson__field:nth-child(even) { padding-inline: 14px 0; border-inline-start: 1px solid var(--line); }
+.defense-lesson__field:nth-child(n + 3) { border-top: 1px solid var(--line); margin-top: 9px; }
+.defense-lesson__field dt { margin-bottom: 3px; color: var(--ink); font-size: .875rem; font-weight: 800; }
+.defense-lesson__field dd { margin: 0; color: var(--ink-2); overflow-wrap: anywhere; line-height: 1.48; }
+@media (max-width: 45rem) {
+  .defense-lesson__fields { grid-template-columns: minmax(0, 1fr); }
+  .defense-lesson__field, .defense-lesson__field:nth-child(even) {
+    padding: 9px 0 3px;
+    border-inline-start: 0;
+  }
+  .defense-lesson__field:nth-child(n + 2) { border-top: 1px solid var(--line); margin-top: 6px; }
+  .defense-lesson__head { row-gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .defense-lesson__theory { transition: none; }
+}

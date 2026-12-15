@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth";
 import FlagToast from "./components/FlagToast";
@@ -15,6 +16,8 @@ import SearchPage from "./pages/Search";
 import ShopPage from "./pages/Shop";
 import SupportPage from "./pages/Support";
 import TrackPage from "./pages/Track";
+
+const DefensiveLessonsPage = lazy(() => import("./pages/DefensiveLessons"));
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
@@ -45,6 +48,11 @@ export default function App() {
           <Route path="/product/:id" element={<ProductDetailsPage />} />
           <Route path="/cart" element={<Navigate to="/checkout" replace />} />
           <Route path="/challenges" element={<DashboardPage />} />
+          <Route path="/challenges/lessons" element={
+            <Suspense fallback={<div className="loading-screen" role="status">Загружаем разборы…</div>}>
+              <DefensiveLessonsPage />
+            </Suspense>
+          } />
           <Route path="/path" element={<PathPage />} />
           <Route path="/track/:id" element={<TrackPage />} />
           <Route path="/challenge/:slug" element={<ChallengePage />} />

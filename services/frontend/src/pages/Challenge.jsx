@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import { nextLesson } from "../study";
 import { request } from "../api";
+import DefenseLesson from "../components/DefenseLesson";
 import CodeBlock from "../components/CodeBlock";
 import HintModal from "../components/HintModal";
 import Icon from "../components/Icon";
@@ -157,6 +158,8 @@ export default function ChallengePage() {
           </button>
         </div>
       </header>
+
+      <DefenseLesson slug={challenge.slug} />
 
       <div className="challenge-layout">
         <div className="stack">

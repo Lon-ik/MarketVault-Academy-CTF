@@ -120,6 +120,7 @@ export default function DashboardPage() {
             <Link to="/path" className="btn"><Icon name="path" /> Учебный план</Link>
             <button type="button" className="btn btn--ghost" onClick={openInstructor}><Icon name="academy" /> Инструктор</button>
             <a href="#exercises" className="btn btn--ghost">Все задания</a>
+            <Link to="/challenges/lessons" className="btn btn--ghost"><Icon name="book" /> Разбор уязвимостей</Link>
           </div>
         </div>
         <div className="hero__stats">
