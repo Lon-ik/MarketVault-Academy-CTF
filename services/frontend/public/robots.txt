@@ -1,8 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /api/
-Disallow: /profile
-Disallow: /checkout
-Disallow: /challenge/
-
-Sitemap: https://marketvaultacademy.ru/sitemap.xml
