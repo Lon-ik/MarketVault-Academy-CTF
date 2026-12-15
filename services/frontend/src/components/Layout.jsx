@@ -154,33 +154,39 @@ export default function Layout() {
   );
 
   const storefrontHeader = storefront ? (
-    <header className="sf-mast">
-      <Link to="/" className="sf-brand" aria-label="MarketVault Academy, на главную">
-        <img src="/mark.png" alt="" width="42" height="42" />
-        <span>MarketVault<small>Academy</small></span>
-      </Link>
-      <CatalogSearch storefront />
-      <nav className="sf-utility" aria-label="Магазин">
-        <NavLink className="sf-pill sf-study" to="/challenges">
-          <Icon name="book" size={17} /> Практикум
-        </NavLink>
-        <Link className="sf-pill sf-secondary" to="/?saved=1" aria-label={"Избранное, " + favorites.length}>
-          <Icon name="heart" size={18} />
-        </Link>
-        <NavLink className="sf-pill sf-secondary" to="/profile" aria-label="Профиль и кошелёк" title={user.username}>
-          <Icon name="profile" size={18} />
-        </NavLink>
+    <header className="sf-store-header">
+      <div className="sf-navstrip">
+        {progress}
+        <nav aria-label="Обучение и поддержка">{navigation()}</nav>
         <ThemeButton />
-        <NavLink className="sf-pill sf-cart" to="/checkout" aria-label={"Корзина, " + cartCount}>
-          <Icon name="cart" size={18} />
-          <span className="sf-cart-label">Корзина</span>
-          <b className="sf-cart-count" aria-hidden="true">{cartCount > 99 ? "99+" : cartCount}</b>
-        </NavLink>
-        <button className="sf-pill sf-menu" type="button" aria-label="Меню" aria-expanded={panel === "menu"}
-          onClick={() => setPanel("menu")}>
-          <Icon name="menu" size={19} />
-        </button>
-      </nav>
+      </div>
+      <div className="sf-mast">
+        <div className="sf-brand">
+          <button className="sf-pill sf-menu" type="button" aria-label="Меню" aria-expanded={panel === "menu"}
+            onClick={() => setPanel("menu")}>
+            <Icon name="menu" size={19} />
+          </button>
+          <Link to="/" className="sf-brand__home" aria-label="MarketVault Academy, на главную">
+            <img src="/mark.png" alt="" width="42" height="42" />
+            <span>MarketVault<small>Academy</small></span>
+          </Link>
+          <Link className="sf-pill sf-catalog-link" to="/#catalog" aria-current={hash === "#catalog" ? "location" : undefined}>
+            <Icon name="dashboard" size={18} /> Каталог
+          </Link>
+        </div>
+        <CatalogSearch storefront />
+        <nav className="sf-utility" aria-label="Магазин">
+          <NavLink className="sf-pill sf-cart" to="/checkout" aria-label={"Корзина, " + cartCount}>
+            <Icon name="cart" size={18} />
+            <span className="sf-cart-label">Корзина</span>
+            {cartCount > 0 && <b className="sf-cart-count" aria-hidden="true">{cartCount > 99 ? "99+" : cartCount}</b>}
+          </NavLink>
+          <NavLink className="sf-pill sf-account" to="/profile" aria-label="Профиль и кошелёк" title={user.username}>
+            <Icon name="profile" size={18} />
+            <span className="sf-account-label">Профиль</span>
+          </NavLink>
+        </nav>
+      </div>
     </header>
   ) : null;
 
@@ -240,7 +246,7 @@ export default function Layout() {
         <Dialog label="Меню" className="drawer drawer--menu" onClose={close}>
           <header className="drawer__head">
             <h2>Меню</h2>
-            {!storefront && <ThemeButton />}
+            <ThemeButton />
             <button type="button" aria-label="Закрыть" className="icon-btn" onClick={close}><Icon name="close" size={20} /></button>
           </header>
           <nav className="menu-nav" aria-label="Разделы">
