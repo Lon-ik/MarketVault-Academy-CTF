@@ -116,27 +116,24 @@ export default function CheckoutPage() {
   if (loading) return <div className="loading-screen" role="status">Загружаем корзину…</div>;
 
   return (
-    <div className="page">
+    <div className="page checkout-page">
       <header className="page-head">
         <div className="page-head__text">
-          <p className="eyebrow">Оформление заказа</p>
+          <p className="eyebrow">MarketVault Academy</p>
           <h1>Корзина и оплата</h1>
-          <p className="page-sub">
-            Добавляйте и удаляйте товары, меняйте количество, затем подтвердите и оплатите заказ
-            с кошелька.
-          </p>
+          <p className="page-sub">Проверьте товары перед оформлением учебного заказа.</p>
         </div>
-        <button className="btn btn--ghost" type="button" onClick={function () { setPickerOpen(!pickerOpen); }}>
+        <button className="btn btn--ghost" type="button" aria-expanded={pickerOpen} aria-controls={pickerOpen ? "checkout-catalog-picker" : undefined} onClick={function () { setPickerOpen(!pickerOpen); }}>
           <Icon name="cart" size={16} />
           {pickerOpen ? "Скрыть каталог" : "Добавить товар"}
         </button>
       </header>
 
-      {notice ? <p className={"alert alert--" + notice.type}>{notice.text}</p> : null}
-      {error ? <p className="alert alert--error">{error}</p> : null}
+      {notice ? <p className={"alert alert--" + notice.type} role="status">{notice.text}</p> : null}
+      {error ? <p className="alert alert--error" role="alert">{error}</p> : null}
 
       {pickerOpen ? (
-        <section className="panel">
+        <section className="panel" id="checkout-catalog-picker">
           <div className="panel__head">
             <h2>Добавить товар</h2>
             <span className="panel__meta">из каталога</span>
@@ -182,62 +179,64 @@ export default function CheckoutPage() {
       ) : null}
 
       {items.length ? (
-        <div className="cart-layout">
-          <section className="panel">
+        <div className="cart-layout checkout-grid">
+          <section className="panel checkout-products" aria-labelledby="checkout-products-title" aria-busy={updating}>
             <div className="panel__head">
-              <h2>Товары в заказе</h2>
-              <span className="panel__meta">{cart.count} шт.</span>
+              <h2 id="checkout-products-title">Товары в заказе</h2>
+              <span className="panel__meta" aria-live="polite" aria-atomic="true">{cart.count} шт.</span>
             </div>
-            <div className="panel__body">
+            <ul className="panel__body checkout-rows">
               {items.map(function (item) {
                 return (
-                  <div className="cart-item" key={item.productId}>
-                    <img src={item.image_url} alt={item.title} onError={onImageError} />
-                    <div>
+                  <li className="cart-item checkout-row" key={item.productId}>
+                    <img src={item.image_url} alt="" onError={onImageError} />
+                    <div className="checkout-row__description">
                       <Link className="cart-item__title" to={"/product/" + item.productId}>{item.title}</Link>
                       <p className="meta-text">{item.category} · {formatPrice(item.price)} за штуку</p>
                       {item.quantity > item.stock ? (
                         <p className="meta-text" style={{ color: "var(--amber)" }}>На складе только {item.stock} шт.</p>
                       ) : null}
                     </div>
-                    <div className="cart-item__side">
-                      <span className="price">{formatPrice(item.sum)}</span>
-                      <span className="qty">
-                        <button type="button" disabled={blocked} onClick={() => updateCart(() => setQuantity(item.productId, item.quantity - 1))} aria-label="Меньше">−</button>
-                        <span>{item.quantity}</span>
-                        <button type="button" disabled={blocked || item.quantity >= Math.min(99, item.stock)} onClick={() => updateCart(() => setQuantity(item.productId, item.quantity + 1))} aria-label="Больше">+</button>
-                      </span>
-                      <button className="btn btn--ghost btn--sm" type="button" disabled={blocked} onClick={() => updateCart(() => removeFromCart(item.productId))}>
+                    <div className="cart-item__side checkout-row__actions">
+                      <div className="qty checkout-quantity" role="group" aria-label={"Количество: " + item.title}>
+                        <button type="button" disabled={blocked || item.quantity <= 1} onClick={() => updateCart(() => setQuantity(item.productId, item.quantity - 1))} aria-label={"Уменьшить количество: " + item.title}>−</button>
+                        <span aria-live="polite" aria-atomic="true">{item.quantity}</span>
+                        <button type="button" disabled={blocked || item.quantity >= Math.min(99, item.stock)} onClick={() => updateCart(() => setQuantity(item.productId, item.quantity + 1))} aria-label={"Увеличить количество: " + item.title}>+</button>
+                      </div>
+                      <span className="price checkout-row__price">{formatPrice(item.sum)}</span>
+                      <button className="checkout-remove" type="button" disabled={blocked} aria-label={"Удалить: " + item.title} onClick={() => updateCart(() => removeFromCart(item.productId))}>
                         Удалить
                       </button>
                     </div>
-                  </div>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           </section>
 
-          <aside className="panel cart-summary">
-            <div className="panel__head"><h2>Итог</h2></div>
+          <aside className="panel cart-summary checkout-order" aria-labelledby="checkout-order-title">
+            <div className="panel__head"><h2 id="checkout-order-title">Ваш заказ</h2></div>
             <div className="panel__body stack">
-              <dl className="meta-list">
+              <dl className="meta-list checkout-totals">
                 <div><dt>Позиций</dt><dd>{items.length}</dd></div>
                 <div><dt>Товаров</dt><dd>{cart.count}</dd></div>
-                <div><dt>Сумма</dt><dd>{formatPrice(total)}</dd></div>
                 <div>
-                  <dt>Кошелёк</dt>
+                  <dt>Учебный кошелёк</dt>
                   <dd style={{ color: enough ? "var(--green)" : "var(--red)" }}>
                     {wallet === null ? "—" : formatPrice(wallet)}
                   </dd>
                 </div>
+                <div className="checkout-totals__sum" aria-live="polite" aria-atomic="true">
+                  <dt>Итого</dt><dd>{formatPrice(total)}</dd>
+                </div>
               </dl>
-
-              <button className="btn btn--ghost btn--block" type="button" onClick={confirmOrder} disabled={blocked || confirmed || unavailable}>
+              <button className={"btn btn--block" + (confirmed ? " btn--ghost" : "")} type="button" onClick={confirmOrder} disabled={blocked || confirmed || unavailable}>
                 {confirmed ? "Заказ подтверждён" : "Подтвердить заказ"}
               </button>
-              <button className="btn btn--block" type="button" onClick={pay} disabled={blocked || !confirmed || !enough || unavailable}>
+              <button className={"btn btn--block" + (confirmed ? "" : " btn--ghost")} type="button" onClick={pay} disabled={blocked || !confirmed || !enough || unavailable}>
                 {busy ? "Оплачиваю…" : "Оплатить с кошелька"}
               </button>
+              <p className="checkout-order__note">Это учебный заказ. Реальные деньги не списываются.</p>
               {!enough && wallet !== null ? (
                 <p className="meta-text" style={{ color: "var(--amber)" }}>
                   Не хватает {formatPrice(total - wallet)}. Промокоды активируются в профиле.
@@ -247,12 +246,14 @@ export default function CheckoutPage() {
           </aside>
         </div>
       ) : (
-        <section className="panel">
-          <div className="panel__body empty stack">
-            <p>{cart ? "В заказе пока ничего нет." : "Корзина недоступна."}</p>
-            <div className="actions" style={{ justifyContent: "center" }}>
-              <button className="btn" type="button" onClick={function () { setPickerOpen(true); }}>Добавить товар</button>
-              <Link className="btn btn--ghost" to="/">Открыть каталог</Link>
+        <section className="panel checkout-empty" aria-labelledby="checkout-empty-title">
+          <div className="panel__body stack">
+            <div className="checkout-empty__icon"><Icon name="cart" size={28} /></div>
+            <h2 id="checkout-empty-title">{cart ? "Корзина пуста" : "Корзина недоступна"}</h2>
+            <p>{cart ? "Выберите товар в каталоге, чтобы оформить учебный заказ." : "Обновите страницу или вернитесь к каталогу."}</p>
+            <div className="actions">
+              <Link className="btn" to="/">В каталог</Link>
+              <button className="btn btn--ghost" type="button" aria-expanded={pickerOpen} aria-controls={pickerOpen ? "checkout-catalog-picker" : undefined} onClick={() => setPickerOpen(true)}>Добавить товар</button>
             </div>
           </div>
         </section>

@@ -176,11 +176,25 @@ export default function Layout() {
     </>
   );
 
+  const githubLink = (inMenu = false) => (
+    <a className={inMenu ? undefined : "icon-btn"} href="https://github.com/Lon-ik/MarketVault-Academy-CTF"
+      aria-label="Исходный код MarketVault Academy на GitHub"
+      title="Исходный код на GitHub" target="_blank" rel="noopener noreferrer"
+      onClick={inMenu ? close : undefined}>
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"
+        aria-hidden="true" focusable="false">
+        <path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54l-.02-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.64 1.22 3.28.94.1-.73.39-1.22.71-1.5-2.5-.29-5.13-1.25-5.13-5.56 0-1.23.44-2.23 1.16-3.02-.12-.29-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.15a10.8 10.8 0 0 1 5.64 0c2.15-1.45 3.1-1.15 3.1-1.15.62 1.55.23 2.69.11 2.98a4.35 4.35 0 0 1 1.16 3.02c0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.04.76 2.1l-.01 3.08c0 .3.2.65.78.54A11.25 11.25 0 0 0 12 .75Z" />
+      </svg>
+      {inMenu && "GitHub"}
+    </a>
+  );
+
   const storefrontHeader = storefront ? (
     <header className="sf-store-header">
       <div className="sf-navstrip">
         {progress}
         <nav aria-label="Обучение и поддержка">{navigation()}</nav>
+        {githubLink()}
         <ThemeButton />
       </div>
       <div className="sf-mast">
@@ -220,6 +234,7 @@ export default function Layout() {
         <div className="wrap">
           {progress}
           <nav aria-label="Обучение и поддержка">{navigation(studying)}</nav>
+          {githubLink()}
           <ThemeButton />
         </div>
       </div>
@@ -279,6 +294,7 @@ export default function Layout() {
             <button type="button" aria-label="Закрыть" className="icon-btn" onClick={close}><Icon name="close" size={20} /></button>
           </header>
           <nav className="menu-nav" aria-label="Разделы">
+            {githubLink(true)}
             <Link to="/#catalog" onClick={close}><Icon name="dashboard" size={19} />Каталог</Link>
             <Link to="/?saved=1" onClick={close}><Icon name="heart" size={19} />Избранное</Link>
             <Link to="/checkout" onClick={close}><Icon name="cart" size={19} />Корзина и оплата</Link>
