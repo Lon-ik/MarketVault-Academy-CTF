@@ -1,6 +1,6 @@
 # MarketVault Academy
 
-[Открыть магазин](https://marketvaultacademy.ru/) · [Учебный план](https://marketvaultacademy.ru/path) · [Разбор уязвимостей](https://marketvaultacademy.ru/challenges/lessons) · [Запуск](#запуск) · [Скриншоты](#скриншоты)
+[Открыть магазин](https://marketvaultacademy.ru/) · [Учебный план](https://marketvaultacademy.ru/path) · [Разбор уязвимостей](https://marketvaultacademy.ru/challenges/lessons) · [Запуск](#запуск) · [Скриншоты](#скриншоты) · [Лицензия MIT](#лицензия)
 
 Учебный интернет-магазин для практики веб-безопасности. В нём можно пройти путь покупателя от выбора товара до оплаты, а затем разобрать, как приложение проверяет данные и права доступа. В онлайн-версии **40 заданий с разбором: 32 задачи по стенду и 8 задач на разбор ситуации**. Новые задачи охватывают SQLi, XSS, GraphQL, права доступа и сессии с CSRF.
 
@@ -328,3 +328,7 @@ ROTATE_FLAGS=1 ./scripts/reset.sh          # полностью новый на�
 Фотографии лежат в `services/frontend/public/products/` и отдаются локально, поэтому витрина
 работает без интернета. Источники, авторы и лицензии — в
 [docs/image-credits.md](docs/image-credits.md).
+
+## Лицензия
+
+**MIT License.** Сторонние материалы и зависимости сохраняют собственные лицензии; источники изображений указаны в [docs/image-credits.md](docs/image-credits.md).
