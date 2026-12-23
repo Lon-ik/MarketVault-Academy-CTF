@@ -331,4 +331,4 @@ ROTATE_FLAGS=1 ./scripts/reset.sh          # полностью новый на�
 
 ## Лицензия
 
-**MIT License.** Сторонние материалы и зависимости сохраняют собственные лицензии; источники изображений указаны в [docs/image-credits.md](docs/image-credits.md).
+**[MIT License](LICENSE).** Сторонние материалы и зависимости сохраняют собственные лицензии; источники изображений указаны в [docs/image-credits.md](docs/image-credits.md).
